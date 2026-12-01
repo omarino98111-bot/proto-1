@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>App MVP (name TBD)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">
+<style>
+/* VOICE: youthful, Egyptian, playful but premium — a city guide you want to open.
+   IDEA: a hand-painted pocket map of Cairo: sand ground, the Nile, bright neighbourhood zones.
+   PICTURE: the stylized Greater Cairo map itself, and colour cards for each intent.
+   COLOUR and TYPE: warm sand + deep ink, each category owns one saturated colour; Cairo (Arabic + Latin) 800 for names.
+   LAYOUT: one phone-width column; home = intent cards, map = full-bleed canvas with sheets rising from below. */
+:root{color-scheme:light dark;
+--bg:light-dark(#FBF7F0,#110E1A);--card:light-dark(#FFFFFF,#1C1829);--ink:light-dark(#1A1430,#F4F0FF);
+--mute:light-dark(#6E6782,#A7A0BC);--line:light-dark(#ECE3D3,#2B2640);--sand:light-dark(#F1E6D2,#1A1627);
+--sand2:light-dark(#E6D6B8,#262038);--nile:light-dark(#7FC4EA,#2F6488);--agri:light-dark(#DDE8C3,#1D2A24);
+--road:light-dark(#E2D2B3,#2E2844);--brand:#6D28D9;--user:#2563EB;
+--sh:0 1px 2px rgba(26,20,48,.06),0 8px 24px rgba(26,20,48,.10);--sh2:0 -8px 32px rgba(26,20,48,.18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:light-dark(#EDE4D3,#07060C);color:var(--ink);font:16px/1.5 'Cairo',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:10px}
+input{font:inherit;font-size:16px;color:var(--ink)}
+svg.i{width:20px;height:20px;flex:none}
+#app{position:relative;max-width:480px;height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.12)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.scrollv{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:96px}
+.scrollh{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 8px;scrollbar-width:none}
+.scrollh::-webkit-scrollbar{display:none}
+.scrollh>*{scroll-snap-align:start;flex:none}
+/* home */
+.top{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 4px}
+.logo{display:flex;align-items:baseline;gap:8px;font-weight:900;font-size:22px;letter-spacing:-.02em}
+.logo b{color:var(--brand)}.logo span{font-size:15px;color:var(--mute);font-weight:700}
+.lang{height:40px;min-width:44px;padding:0 12px;border-radius:999px;background:var(--card);box-shadow:var(--sh);font-weight:800}
+h1{font-size:34px;line-height:1.05;margin:14px 16px 12px;font-weight:900;letter-spacing:-.02em;text-wrap:balance}
+.sbar{display:flex;align-items:center;gap:10px;margin:0 16px;height:52px;padding:0 16px;border-radius:16px;background:var(--card);box-shadow:var(--sh);color:var(--mute);width:calc(100% - 32px);text-align:start}
+.sbar span{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nearbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:var(--brand);color:#fff;font-weight:700;font-size:14px;flex:none}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:16px}
+.cat{position:relative;overflow:hidden;min-height:118px;border-radius:22px;padding:14px;color:#fff;text-align:start;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:var(--sh);transition:transform .15s}
+.cat:active{transform:scale(.97)}
+.cat .ic{position:absolute;top:12px;inset-inline-end:12px;width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.2);display:grid;place-items:center}
+.cat .ic svg{width:24px;height:24px}
+.cat .fr{font-size:25px;font-weight:900;line-height:1.05;letter-spacing:-.01em}
+.cat .tg{font-size:13px;font-weight:600;opacity:.92;line-height:1.3}
+.cat .ar{font-size:12px;opacity:.75;font-weight:700}
+.cat.hero{grid-column:span 2;min-height:150px}
+.cat.hero .fr{font-size:34px}
+.cat .blob{position:absolute;border-radius:50%;background:rgba(255,255,255,.12)}
+.sec{display:flex;align-items:baseline;justify-content:space-between;padding:12px 16px 6px}
+.sec h2{margin:0;font-size:20px;font-weight:800}
+.sec small{color:var(--mute);font-size:13px}
+.pc{width:220px;border-radius:18px;background:var(--card);box-shadow:var(--sh);overflow:hidden;text-align:start}
+.pc .ph{height:118px;display:block;width:100%}
+.pc .b{padding:10px 12px 12px}
+.pc .n{font-weight:800;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute);align-items:center}
+.meta .st{color:#D97706;font-weight:800;display:inline-flex;align-items:center;gap:3px}
+.meta .st svg{width:14px;height:14px}
+.meta .cost{color:var(--ink);font-weight:700;white-space:nowrap}
+.mini{margin:0 16px;border-radius:22px;overflow:hidden;background:var(--sand);box-shadow:var(--sh);position:relative;display:block;width:calc(100% - 32px)}
+.mini svg{display:block;width:100%;height:230px}
+.mini .go{position:absolute;inset-inline-start:12px;bottom:12px;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px}
+.achips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
+.achip{height:40px;padding:0 14px;border-radius:999px;background:var(--card);box-shadow:var(--sh);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.achip small{color:var(--mute);font-weight:600}
+.note{margin:18px 16px 0;font-size:13px;color:var(--mute)}
+.nav{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:6px;border-radius:22px;background:var(--card);box-shadow:var(--sh);z-index:5}
+.nav button{flex:1;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:14px;color:var(--mute)}
+.nav button.on{background:var(--ink);color:var(--bg)}
+/* map screen */
+.mtop{padding:calc(8px + env(safe-area-inset-top)) 0 6px;background:var(--bg);z-index:3;box-shadow:0 1px 0 var(--line)}
+.r1{display:flex;align-items:center;gap:8px;padding:0 12px}
+.ibtn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);box-shadow:var(--sh);flex:none}
+.crumbs{flex:1;display:flex;align-items:center;gap:2px;font-size:13px;color:var(--mute);font-weight:700;overflow:hidden;white-space:nowrap}
+.crumbs button{padding:6px 4px;border-radius:8px}
+.crumbs .cur{color:var(--ink)}
+.crumbs svg{width:14px;height:14px;flex:none}
+[dir=rtl] .flip{transform:scaleX(-1)}
+.mt{margin:6px 16px 4px;font-size:24px;font-weight:900;line-height:1.1;letter-spacing:-.01em}
+.mt em{font-style:normal}
+.chip{height:36px;padding:0 13px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip svg{width:16px;height:16px}
+.chip.on{color:#fff;border-color:transparent}
+.chip.dark.on{background:var(--ink);color:var(--bg)}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+.mwrap{position:relative;flex:1;overflow:hidden;background:var(--sand);touch-action:none}
+#map{position:absolute;inset:0;width:100%;height:100%;direction:ltr;user-select:none;-webkit-user-select:none}
+#map .zone{cursor:pointer;transition:opacity .4s,fill-opacity .3s}
+#map.moving .pins{opacity:0}
+#map .pins{transition:opacity .2s}
+#map .pin,#map .clu{cursor:pointer}
+#map .drop{animation:drop .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes drop{from{opacity:0;translate:0 -14px}to{opacity:1;translate:0 0}}
+#map .pulse{animation:pulse 2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{opacity:.5;scale:1}to{opacity:0;scale:2.6}}
+.hint{position:absolute;left:50%;top:14px;translate:-50% 0;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;white-space:nowrap;box-shadow:var(--sh);pointer-events:none;transition:opacity .3s}
+.fabs{position:absolute;inset-inline-end:12px;bottom:16px;display:flex;flex-direction:column;gap:10px;transition:bottom .3s;z-index:2}
+.fab{width:50px;height:50px;border-radius:16px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center}
+.fab.pri{background:var(--user);color:#fff}
+.mwrap.hasSheet .fabs{bottom:196px}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;z-index:4;background:var(--card);border-radius:22px;box-shadow:var(--sh2);transform:translateY(120%);transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+.sheet.on{transform:none}
+.cc{display:flex;gap:12px;padding:12px;width:100%;text-align:start;align-items:stretch}
+.cc .ph{width:104px;height:120px;border-radius:14px;flex:none;display:block;overflow:hidden}
+.cc .b{flex:1;display:flex;flex-direction:column;gap:3px}
+.cc .n{font-weight:900;font-size:18px;line-height:1.15}
+.cc .d{font-size:13px;color:var(--mute);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cc .vp{margin-top:auto;font-weight:800;font-size:14px;color:var(--brand);display:inline-flex;align-items:center;gap:4px}
+.heart{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;color:var(--mute)}
+.heart.on{color:#E11D48}.heart.on svg{fill:currentColor}
+.sheet .x{position:absolute;top:-14px;inset-inline-end:14px;width:34px;height:34px;border-radius:50%;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center}
+.sheet .x svg{width:16px;height:16px}
+.listp{position:absolute;inset:0;z-index:3;background:var(--bg);overflow-y:auto;padding:10px 0 90px;display:none}
+.listp.on{display:block}
+.lrow{display:flex;gap:12px;padding:10px 16px;width:100%;text-align:start;align-items:center;border-bottom:1px solid var(--line)}
+.lrow .ph{width:64px;height:64px;border-radius:12px;flex:none;overflow:hidden;display:block}
+.lrow .n{font-weight:800;font-size:16px;line-height:1.2}
+.empty{padding:28px 20px;text-align:center;color:var(--mute)}
+/* overlays */
+.ov{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.9,.3,1);visibility:hidden}
+.ov.on{transform:none;visibility:visible}
+.hero{position:relative;height:250px;flex:none}
+.hero svg.ph{width:100%;height:100%;display:block}
+.hero .ibtn{position:absolute;top:calc(12px + env(safe-area-inset-top))}
+.hero .bk{inset-inline-start:12px}.hero .hb{inset-inline-end:12px}
+.pbody{padding:16px 18px 40px}
+.pbody h2{margin:0;font-size:30px;line-height:1.08;font-weight:900;letter-spacing:-.01em}
+.sub{color:var(--mute);font-weight:700;font-size:14px;margin-top:2px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.fact{background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:var(--sh)}
+.fact b{display:block;font-size:17px;font-weight:900;line-height:1.2;white-space:nowrap}
+.fact span{font-size:12px;color:var(--mute);font-weight:600}
+.acts{display:flex;gap:8px;margin:6px 0 16px;flex-wrap:wrap}
+.act{flex:1;min-width:96px;height:48px;border-radius:14px;background:var(--card);box-shadow:var(--sh);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:14px;text-decoration:none;color:var(--ink)}
+.act.pri{background:var(--ink);color:var(--bg)}
+.blk{margin-top:18px}
+.blk h3{margin:0 0 6px;font-size:16px;font-weight:800}
+.blk p{margin:0;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tagp{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--sand);color:var(--ink)}
+.open{font-weight:800}.open.y{color:#15803D}.open.n{color:#B91C1C}
+.bars{display:grid;gap:4px;margin-top:6px}
+.bar{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:center;font-size:12px;color:var(--mute)}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i u{display:block;height:100%;background:#F59E0B}
+.small{font-size:12px;color:var(--mute);margin-top:8px}
+/* search */
+.shead{display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
+.sinput{flex:1;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px}
+.sinput:focus{border-color:var(--brand);outline:none}
+.sbody{flex:1;overflow-y:auto;padding-bottom:40px}
+.und{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 16px 4px;font-size:13px;color:var(--mute);font-weight:700}
+.und .tagp{background:var(--brand);color:#fff}
+.tries{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px}
+.showmap{margin:12px 16px;height:48px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:800;width:calc(100% - 32px);display:flex;align-items:center;justify-content:center;gap:8px}
+/* modal sheets */
+#scrim{position:absolute;inset:0;background:rgba(10,6,20,.45);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.on{opacity:1;pointer-events:auto}
+.ms{position:absolute;left:0;right:0;bottom:0;z-index:31;background:var(--bg);border-radius:24px 24px 0 0;max-height:86%;overflow-y:auto;padding:8px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .33s cubic-bezier(.2,.9,.3,1);visibility:hidden}
+.ms.on{transform:none;visibility:visible}
+.ms .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.ms h3{margin:0 0 10px;font-size:20px;font-weight:900}
+.ms h4{margin:16px 0 8px;font-size:14px;font-weight:800;color:var(--mute)}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.row2{display:flex;gap:8px;margin-top:18px}
+.row2 button{flex:1;height:50px;border-radius:14px;font-weight:800}
+.btn-ghost{background:var(--card);box-shadow:var(--sh)}
+.btn-pri{background:var(--ink);color:var(--bg)}
+.city{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 4px;border-bottom:1px solid var(--line);font-weight:800;text-align:start}
+.city small{font-weight:700;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--sand);color:var(--mute)}
+.city small.live{background:#DCFCE7;color:#166534}
+.lchk{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border-bottom:1px solid var(--line);font-weight:700;text-align:start}
+.box{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;flex:none}
+.lchk.on .box{background:var(--brand);border-color:var(--brand);color:#fff}
+.lchk .box svg{width:14px;height:14px;opacity:0}.lchk.on .box svg{opacity:1}
+.newl{display:flex;gap:8px;margin-top:12px}
+.newl input{flex:1;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 12px}
+.newl button{height:46px;padding:0 16px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800}
+textarea{width:100%;min-height:110px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:12px;font:inherit;font-size:16px;color:var(--ink)}
+.toast{position:absolute;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:16px;font-weight:700;font-size:14px;box-shadow:var(--sh);opacity:0;translate:0 10px;transition:all .25s;pointer-events:none}
+.toast.on{opacity:1;translate:0 0}
+/* saved */
+.lcard{display:flex;align-items:center;gap:12px;margin:0 16px 10px;padding:14px;border-radius:18px;background:var(--card);box-shadow:var(--sh);width:calc(100% - 32px);text-align:start}
+.lcard .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--sand);flex:none}
+.lcard b{display:block;font-size:16px}.lcard span{font-size:13px;color:var(--mute)}
+.logo{align-items:center}.logo .mark{width:30px;height:30px;border-radius:10px;border:2px dashed var(--brand);flex:none}
+.greet{margin:10px 16px -6px;font-size:15px;font-weight:700;color:var(--mute)}
+.moods{padding-top:12px}.moods .chip svg{color:var(--brand)}
+@keyframes rise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+@keyframes pop{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+.screen.on .cat{animation:rise .5s cubic-bezier(.2,.9,.3,1) both}
+.screen.on .pc{animation:rise .5s .25s cubic-bezier(.2,.9,.3,1) both}
+.pc,.achip,.chip,.act,.lcard,.fab,.ibtn,.ccard,.nav button{transition:transform .12s}
+.pc:active,.achip:active,.chip:active,.act:active,.lcard:active,.fab:active,.ibtn:active,.ccard:active,.nav button:active{transform:scale(.95)}
+.carou{position:absolute;left:0;right:0;bottom:10px;z-index:3;transform:translateY(140%);transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+.carou.on{transform:none}
+.carou .scrollh{padding:4px 12px 6px}
+.ccard{width:272px;display:flex;gap:10px;align-items:center;padding:8px;border-radius:18px;background:var(--card);box-shadow:var(--sh2);text-align:start}
+.ccard .ph{width:72px;height:72px;border-radius:12px;flex:none;display:block}
+.ccard .n{font-weight:800;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mwrap.hasCar .fabs{bottom:116px}
+#splash{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(160deg,#6D28D9,#1A1430);color:#fff;text-align:center;padding:24px;transition:opacity .5s,visibility .5s;cursor:pointer}
+#splash.off{opacity:0;visibility:hidden}
+#splash .smark{width:88px;height:88px;border-radius:28px;border:3px dashed rgba(255,255,255,.75);animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+#splash b{font-size:30px;font-weight:900;letter-spacing:-.02em;animation:rise .6s .15s both}
+#splash span{font-size:15px;font-weight:600;line-height:1.5;animation:rise .6s .3s both}
+.leaflet-container{background:var(--sand);font-family:inherit}
+.leaflet-control-attribution{font-size:10px!important;background:rgba(255,255,255,.75)!important}
+.zl{pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;line-height:1.15;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
+.zl b{display:block;font-size:14px;font-weight:900;color:var(--ink)}.zl span{font-size:12px;font-weight:800}
+.mpin{position:relative;width:40px;height:48px;cursor:pointer}.mpin svg{display:block;width:40px;height:48px;overflow:visible;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.mpin.sel svg{transform:scale(1.3);transform-origin:50% 100%}
+.mclu{width:48px;height:48px;display:grid;place-items:center;cursor:pointer}
+.mclu i{display:grid;place-items:center;border-radius:50%;color:#fff;font-style:normal;font-weight:900;font-size:14px;border:3px solid #fff;box-shadow:0 0 0 6px var(--ring),0 3px 8px rgba(0,0,0,.25)}
+.udot{width:18px;height:18px;border-radius:50%;background:var(--user);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);position:relative}
+.udot::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:var(--user);animation:upulse 2s ease-out infinite;z-index:-1}
+@keyframes upulse{from{opacity:.5;scale:1}to{opacity:0;scale:3}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#profile{z-index:25}
+</style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+<div id="app">
+  <section class="screen on" id="home"></section>
+  <section class="screen" id="mapscr">
+    <div class="mtop" id="mtop"></div>
+    <div class="mwrap" id="mwrap">
+      <div id="map" role="application" aria-label="Map of Greater Cairo"></div>
+      <div class="hint" id="hint"></div>
+      <div class="listp" id="listp"></div>
+      <div class="fabs" id="fabs"></div>
+      <div class="sheet" id="sheet"></div>
+      <div class="carou" id="carou"></div>
+    </div>
+  </section>
+  <section class="screen" id="saved"></section>
+  <nav class="nav" id="nav"></nav>
+  <div class="ov" id="profile" role="dialog" aria-modal="true"></div>
+  <div class="ov" id="search" role="dialog" aria-modal="true"></div>
+  <div id="scrim"></div>
+  <div class="ms" id="ms" role="dialog" aria-modal="true"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div id="splash" aria-hidden="true"><div class="smark"></div><b>[App name]</b><span>Find your next spot by mood<br>لاقي مكانك على مزاجك</span></div>
+</div>
+<script>
+{
+/* ============================ CONFIG (would come from the API) ============================ */
+const ICON={spark:'M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z',coffee:'M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v2M10 2v2M14 2v2',utensils:'M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3v7',bowl:'M3 11h18a9 9 0 0 1-18 0zM8 7c0-1 1-1.5 1-3M12 7c0-1 1-1.5 1-3M16 7c0-1 1-1.5 1-3',cake:'M4 21h16v-8H4zM4 16c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5M12 13V9M12 6.5a1.5 1.5 0 0 0 0-3',music:'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',film:'M3 3h18v18H3zM7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18',tree:'M12 22v-5M5 17h14L12 3z',target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 11.5v1',game:'M6 12h4M8 10v4M15 13h.01M18 11h.01M17.3 5H6.7a4 4 0 0 0-3.9 3.6L2 15.4A3 3 0 0 0 7.3 18l1.2-1.5h7l1.2 1.5a3 3 0 0 0 5.3-2.6l-.9-6.8A4 4 0 0 0 17.3 5z',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',cross:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',pulse:'M3 12h4l2-6 4 12 2-6h6',pill:'M10.5 20.5l-7-7a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7zM7 10l7 7',flask:'M9 3h6M10 3v6L4 20h16L14 9V3',cap:'M22 10L12 5 2 10l10 5 10-5zM6 12v5c3 3 9 3 12 0v-5',building:'M3 21h18M5 21V10M19 21V10M12 3L2 9h20zM9 21v-6h6v6',book:'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z',chat:'M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z',bag:'M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0',tag:'M2 12V2h10l10 10-10 10zM7 7h.01',basket:'M5 11l2 10h10l2-10zM3 11h18M9 11l3-7M15 11l-3-7',bed:'M2 20V6M2 14h20v6M22 20v-6a4 4 0 0 0-4-4h-8v4M7 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',laptop:'M4 5h16v11H4zM2 20h20',brief:'M2 7h20v13H2zM16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20',dumbbell:'M6 5v14M18 5v14M3 8v8M21 8v8M6 12h12',ball:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5l4 3-1.5 4.5h-5L8 10.5z',racket:'M15 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM10.8 12.2L3 20l1 1 7.8-7.8',trophy:'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4',star:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z',heart:'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3',locate:'M12 2v3M12 19v3M2 12h3M19 12h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',back:'M15 18l-6-6 6-6',close:'M18 6L6 18M6 6l12 12',filter:'M3 6h18M6 12h12M10 18h4',pin:'M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',clock:'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',home:'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',bookmark:'M6 3h12v18l-6-4-6 4z',nav:'M3 11l18-8-8 18-2-8z',link:'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',minus:'M5 12h14',plus:'M12 5v14M5 12h14',edit:'M4 20h4L20 8l-4-4L4 16z',chev:'M9 6l6 6-6 6',check:'M5 12l5 5 9-10',cash:'M2 6h20v12H2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',map:'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14'};
+const ic=(n,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+const icf=(n,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+
+// Categories = intents on the home screen. Adding one is a row here (a row in `categories` in production).
+const CATS=[
+ {id:'5aragny',fr:'5aragny',ar:'خرّجني',tg:['Take me somewhere','أماكن للخروج'],color:'#7C3AED',icon:'spark',types:['cafe','restaurant','lounge','cinema','park','activity','dessert'],tags:['date','outdoor','family','late']},
+ {id:'aklany',fr:'aklany',ar:'أكّلني',tg:['Find something to eat','مطاعم وكافيهات'],color:'#EA580C',icon:'utensils',types:['restaurant','streetfood','cafe','dessert'],tags:['date','outdoor','family','late']},
+ {id:'3alegny',fr:'3alegny',ar:'عالجني',tg:['Find healthcare','مستشفيات وعيادات وصيدليات'],color:'#2563EB',icon:'cross',types:['hospital','clinic','pharmacy','lab'],tags:['h24']},
+ {id:'daresny',fr:'daresny',ar:'درّسني',tg:['Find education','مدارس وجامعات وسناتر'],color:'#0F766E',icon:'cap',types:['school','university','tutoring','language'],tags:[]},
+ {id:'eshteryly',fr:'eshteryly',ar:'اشتريلي',tg:['Go shopping','مولات ومحلات'],color:'#DB2777',icon:'bag',types:['mall','store','market'],tags:[]},
+ {id:'la3ebny',fr:'la3ebny',ar:'لعّبني',tg:['Games & activities','ألعاب وأنشطة'],color:'#DC2626',icon:'game',types:['gaming','escape','activity','cinema'],tags:['family','late']},
+ {id:'sportny',fr:'sportny',ar:'سبورتني',tg:['Gyms, pitches, padel','جيم وملاعب وبادل'],color:'#B45309',icon:'dumbbell',types:['gym','football','padel','club'],tags:[]},
+ {id:'safarny',fr:'safarny',ar:'سفّرني',tg:['Hotels & stays','فنادق وإقامة'],color:'#0E7490',icon:'bed',types:['hotel'],tags:[]},
+ {id:'eshghalny',fr:'eshghalny',ar:'شغّلني',tg:['Coworking & offices','مساحات عمل ومكاتب'],color:'#4338CA',icon:'laptop',types:['coworking','office'],tags:[]}
+];
+// Place types. n = typical count per area, cost = base EGP [min,max], unit, hours [open,close] (close>24 = after midnight)
+const TYPES={
+ cafe:{en:'Café',ar:'كافيه',icon:'coffee',home:'aklany',n:6,cost:[150,300],unit:'per_person',h:[8,26],tags:{date:.35,outdoor:.45,family:.3,late:.5}},
+ restaurant:{en:'Restaurant',ar:'مطعم',icon:'utensils',home:'aklany',n:6,cost:[400,700],unit:'per_person',h:[12,25],tags:{date:.35,outdoor:.35,family:.5,late:.3}},
+ streetfood:{en:'Street food',ar:'أكل شعبي',icon:'bowl',home:'aklany',n:3,cost:[60,150],unit:'per_person',h:[7,25],tags:{family:.6,late:.5}},
+ dessert:{en:'Dessert',ar:'حلويات',icon:'cake',home:'aklany',n:3,cost:[100,250],unit:'per_person',h:[11,25],tags:{date:.4,family:.6,late:.5}},
+ lounge:{en:'Lounge',ar:'لاونج',icon:'music',home:'5aragny',n:2,cost:[600,1200],unit:'per_person',h:[18,27],tags:{date:.6,outdoor:.5,late:1}},
+ cinema:{en:'Cinema',ar:'سينما',icon:'film',home:'5aragny',n:1,cost:[200,350],unit:'per_ticket',h:[11,25],tags:{date:.7,family:.6,late:.6}},
+ park:{en:'Park',ar:'حديقة',icon:'tree',home:'5aragny',n:1,cost:[20,100],unit:'per_person',h:[8,23],tags:{date:.4,outdoor:1,family:.9}},
+ activity:{en:'Activity',ar:'نشاط',icon:'target',home:'la3ebny',n:2,cost:[300,800],unit:'per_person',h:[11,23],tags:{date:.4,family:.6}},
+ gaming:{en:'Gaming',ar:'ألعاب',icon:'game',home:'la3ebny',n:2,cost:[80,200],unit:'per_hour',h:[12,27],tags:{late:.7}},
+ escape:{en:'Escape & bowling',ar:'هروب وبولينج',icon:'lock',home:'la3ebny',n:1,cost:[400,700],unit:'per_person',h:[12,24],tags:{family:.5}},
+ hospital:{en:'Hospital',ar:'مستشفى',icon:'cross',home:'3alegny',n:2,cost:[500,1200],unit:'per_visit',h:'24',tags:{h24:1}},
+ clinic:{en:'Clinic',ar:'عيادة',icon:'pulse',home:'3alegny',n:4,cost:[400,900],unit:'per_visit',h:[16,22],days:'sat-thu',tags:{}},
+ pharmacy:{en:'Pharmacy',ar:'صيدلية',icon:'pill',home:'3alegny',n:4,cost:null,unit:'none',h:[9,25],tags:{h24:.4}},
+ lab:{en:'Lab & scans',ar:'معامل وأشعة',icon:'flask',home:'3alegny',n:2,cost:[300,1500],unit:'per_test',h:[8,22],tags:{}},
+ school:{en:'School',ar:'مدرسة',icon:'cap',home:'daresny',n:2,cost:[60000,350000],unit:'per_year',h:[7.5,15],days:'sun-thu',tags:{}},
+ university:{en:'University',ar:'جامعة',icon:'building',home:'daresny',n:1,cost:[120000,400000],unit:'per_year',h:[8,18],days:'sun-thu',only:['zayed','october','newcairo','dokki','heliopolis','nasr'],tags:{}},
+ tutoring:{en:'Tutoring center',ar:'سنتر دروس',icon:'book',home:'daresny',n:2,cost:[150,400],unit:'per_session',h:[14,22],tags:{}},
+ language:{en:'Language school',ar:'معهد لغات',icon:'chat',home:'daresny',n:1,cost:[1500,4000],unit:'per_month',h:[10,22],tags:{}},
+ mall:{en:'Mall',ar:'مول',icon:'bag',home:'eshteryly',n:1,cost:null,unit:'none',h:[10,23],tags:{family:1}},
+ store:{en:'Store',ar:'محل',icon:'tag',home:'eshteryly',n:3,cost:null,unit:'none',h:[11,23],tags:{}},
+ market:{en:'Market',ar:'سوق',icon:'basket',home:'eshteryly',n:2,cost:null,unit:'none',h:[8,24],tags:{}},
+ hotel:{en:'Hotel',ar:'فندق',icon:'bed',home:'safarny',n:1,cost:[3500,12000],unit:'per_night',h:'24',only:['zamalek','downtown','haram','newcairo','maadi','heliopolis','zayed'],tags:{}},
+ coworking:{en:'Coworking',ar:'مساحة عمل',icon:'laptop',home:'eshghalny',n:2,cost:[150,350],unit:'per_day',h:[8,24],tags:{late:.4}},
+ office:{en:'Office space',ar:'مكاتب',icon:'brief',home:'eshghalny',n:1,cost:[8000,25000],unit:'per_month',h:[9,18],days:'sun-thu',tags:{}},
+ gym:{en:'Gym',ar:'جيم',icon:'dumbbell',home:'sportny',n:3,cost:[900,2500],unit:'per_month',h:[6,24],tags:{}},
+ football:{en:'Football pitch',ar:'ملعب كورة',icon:'ball',home:'sportny',n:2,cost:[400,900],unit:'per_hour',h:[16,26],tags:{late:.6}},
+ padel:{en:'Padel',ar:'بادل',icon:'racket',home:'sportny',n:2,cost:[500,1200],unit:'per_hour',h:[8,25],tags:{}},
+ club:{en:'Sports club',ar:'نادي',icon:'trophy',home:'sportny',n:1,cost:[200,500],unit:'per_visit',h:[7,23],tags:{family:.8}}
+};
+const TAGS={date:['Date spot','خروجة'],outdoor:['Outdoor seating','قعدة برّه'],family:['Family friendly','عائلي'],late:['Open late','بيسهر'],h24:['24 hours','٢٤ ساعة']};
+// Areas: stylized position (sx,sy,r) on the schematic map + real centre (lat,lng) and radius (km). Rows of `areas`.
+// Real geography: equirectangular projection around Cairo, 10 map units = 1 km.
+const GEO={n:30.15,w:30.86,S:10};
+const proj=(lat,lng)=>[(lng-GEO.w)*96*GEO.S,(GEO.n-lat)*111*GEO.S];
+const pl=pts=>pts.map(([a,b],i)=>{const[x,y]=proj(a,b);return(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}).join('');
+const NILE=[[29.78,31.29],[29.85,31.275],[29.90,31.262],[29.94,31.250],[29.97,31.237],[30.00,31.228],[30.02,31.226],[30.04,31.229],[30.055,31.224],[30.07,31.226],[30.09,31.232],[30.11,31.236],[30.14,31.240],[30.22,31.248]];
+const RING=[[30.135,31.21],[30.14,31.29],[30.115,31.37],[30.07,31.41],[30.02,31.40],[29.975,31.32],[29.955,31.27],[29.965,31.20],[29.99,31.15],[30.04,31.125],[30.09,31.14],[30.135,31.21]];
+const ROADS=[[[30.058,31.215],[30.06,31.17],[30.058,31.12],[30.06,31.06],[30.05,31.00],[30.04,30.95],[30.03,30.88]],[[29.99,31.15],[29.975,31.08],[29.96,31.01],[29.95,30.93],[29.94,30.88]],[[30.06,31.33],[30.04,31.40],[30.025,31.47],[30.02,31.55]],[[29.96,31.26],[30.00,31.29],[30.05,31.33],[30.09,31.33]],[[30.045,31.00],[29.99,30.97],[29.95,30.95]]];
+const ZONES=[
+ ['heliopolis','Heliopolis','مصر الجديدة',30.0950,31.3220,2.2,1.0,1],
+ ['zamalek','Zamalek','الزمالك',30.0610,31.2200,0.8,1.3,.7],
+ ['zayed','Sheikh Zayed','الشيخ زايد',30.0450,30.9750,4,1.15,1.3],
+ ['mohandeseen','Mohandeseen','المهندسين',30.0560,31.2000,1.0,1.0,1],
+ ['downtown','Downtown','وسط البلد',30.0470,31.2420,1.0,.8,.9],
+ ['nasr','Nasr City','مدينة نصر',30.0550,31.3450,2.5,.9,1.2],
+ ['dokki','Dokki','الدقي',30.0380,31.2100,0.9,.9,.9],
+ ['october','6th of October','٦ أكتوبر',29.9400,30.9300,5.5,.95,1.3],
+ ['newcairo','New Cairo · Tagamo3','التجمع · القاهرة الجديدة',30.0250,31.4700,5,1.25,1.4],
+ ['haram','Haram · Giza','الهرم · الجيزة',29.9900,31.1450,2.5,.75,1],
+ ['maadi','Maadi','المعادي',29.9600,31.2600,2.3,1.1,1.1]
+].map(([id,en,ar,lat,lng,km,m,size])=>{const[sx,sy]=proj(lat,lng);return{id,en,ar,lat,lng,km,m,size,sx,sy,r:km*GEO.S}});
+const ZONES_OLD=[
+ {id:'heliopolis',en:'Heliopolis',ar:'مصر الجديدة',sx:500,sy:140,r:70,lat:30.0900,lng:31.3250,km:3.5,m:1.0,size:1},
+ {id:'zamalek',en:'Zamalek',ar:'الزمالك',sx:332,sy:250,r:40,lat:30.0640,lng:31.2220,km:1.2,m:1.3,size:.7},
+ {id:'zayed',en:'Sheikh Zayed',ar:'الشيخ زايد',sx:95,sy:250,r:95,lat:30.0435,lng:30.9760,km:5,m:1.15,size:1.3},
+ {id:'mohandeseen',en:'Mohandeseen',ar:'المهندسين',sx:240,sy:360,r:55,lat:30.0550,lng:31.2000,km:1.6,m:1.0,size:1},
+ {id:'downtown',en:'Downtown',ar:'وسط البلد',sx:410,sy:400,r:50,lat:30.0480,lng:31.2400,km:1.5,m:.8,size:.9},
+ {id:'nasr',en:'Nasr City',ar:'مدينة نصر',sx:560,sy:320,r:75,lat:30.0600,lng:31.3400,km:4,m:.9,size:1.2},
+ {id:'dokki',en:'Dokki',ar:'الدقي',sx:265,sy:490,r:52,lat:30.0380,lng:31.2100,km:1.5,m:.9,size:.9},
+ {id:'october',en:'6th of October',ar:'٦ أكتوبر',sx:90,sy:565,r:105,lat:29.9550,lng:30.9280,km:8,m:.95,size:1.3},
+ {id:'newcairo',en:'New Cairo · Tagamo3',ar:'التجمع · القاهرة الجديدة',sx:575,sy:620,r:90,lat:30.0300,lng:31.4700,km:7,m:1.25,size:1.4},
+ {id:'haram',en:'Haram · Giza',ar:'الهرم · الجيزة',sx:250,sy:680,r:65,lat:29.9970,lng:31.1550,km:3,m:.75,size:1},
+ {id:'maadi',en:'Maadi',ar:'المعادي',sx:425,sy:725,r:70,lat:29.9600,lng:31.2580,km:3,m:1.1,size:1.1}
+];
+// Area outlines (lat,lng), traced approximately from the real map. Neighbouring areas share edges; desert edges follow where the city ends.
+const ZPOLY={
+ zayed:[[30.085,30.955],[30.090,31.010],[30.060,31.040],[30.020,31.030],[30.005,30.995],[30.015,30.950],[30.050,30.935]],
+ october:[[30.015,30.950],[30.005,30.995],[29.975,31.020],[29.920,31.000],[29.870,30.960],[29.880,30.890],[29.940,30.875],[29.990,30.900]],
+ mohandeseen:[[30.068,31.196],[30.066,31.211],[30.052,31.212],[30.048,31.214],[30.044,31.208],[30.046,31.190],[30.060,31.188]],
+ dokki:[[30.046,31.190],[30.044,31.208],[30.048,31.214],[30.044,31.221],[30.032,31.222],[30.028,31.205],[30.034,31.192]],
+ zamalek:[[30.075,31.219],[30.070,31.227],[30.058,31.230],[30.049,31.225],[30.053,31.216],[30.064,31.214]],
+ downtown:[[30.060,31.236],[30.058,31.252],[30.045,31.256],[30.036,31.248],[30.038,31.233],[30.050,31.231]],
+ heliopolis:[[30.115,31.315],[30.108,31.350],[30.085,31.345],[30.075,31.320],[30.082,31.300],[30.100,31.298]],
+ nasr:[[30.082,31.300],[30.075,31.320],[30.085,31.345],[30.080,31.375],[30.050,31.385],[30.030,31.350],[30.040,31.310],[30.060,31.295]],
+ newcairo:[[30.060,31.420],[30.050,31.520],[30.010,31.540],[29.985,31.500],[29.990,31.420],[30.025,31.400]],
+ maadi:[[29.975,31.245],[29.972,31.285],[29.950,31.295],[29.935,31.270],[29.945,31.248]],
+ haram:[[30.020,31.150],[30.015,31.200],[29.990,31.205],[29.975,31.170],[29.972,31.135],[29.995,31.128]]
+};
+ZONES.forEach(z=>{const p=ZPOLY[z.id];z.c=[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length]});
+function inPoly(a,b,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[ai,bi]=poly[i],[aj,bj]=poly[j];if((bi>b)!==(bj>b)&&a<(aj-ai)*(b-bi)/(bj-bi)+ai)ins=!ins}return ins}
+const ZB=Object.fromEntries(ZONES.map(z=>[z.id,z]));
+const CB=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const CITIES=[['Greater Cairo','القاهرة الكبرى',true],['Alexandria','الإسكندرية'],['North Coast','الساحل الشمالي'],['Hurghada','الغردقة'],['Sharm El Sheikh','شرم الشيخ'],['Ain Sokhna','العين السخنة']];
+// Demo user location (GPS is blocked in this sandbox) — Mohandeseen, near Gameat El Dewal St.
+const USER=(()=>{const[sx,sy]=proj(30.0429,30.9842);return{lat:30.0429,lng:30.9842,sx,sy}})();
+
+/* ============================ SAMPLE DATA (illustrative, generated) ============================ */
+const POOL={
+cafe:['Sakia Coffee|قهوة الساقية','Felucca Café|كافيه فلوكة','Bean Street|بين ستريت','Mashrabeya Café|كافيه مشربية','Third Wave Roasters|ثيرد ويف','Nile Breeze Café|نسيم النيل','Habiba Coffee|قهوة حبيبة','Corner Cup|كورنر كب','Lotus Brew|لوتس برو'],
+restaurant:['Bait Sitty|بيت ستي','Kebabgy Zaman|كبابجي زمان','Olive & Thyme|أوليف آند تايم','Saraya Grill|سرايا جريل','Bayt El Fatta|بيت الفتة','Ember Kitchen|إمبر كيتشن','Tabla Bistro|طبلة بيسترو','Hamam & Co|حمام وشركاه','Nile Table|سفرة النيل'],
+streetfood:['Koshary El Ostaz|كشري الأستاذ','Foul Wa Bas|فول وبس','Ta3meya Corner|ركن الطعمية','Hawawshi Station|محطة الحواوشي','Feteer Masry|فطير مصري','Sandwich Lab|معمل الساندوتشات'],
+dessert:['Konafa House|بيت الكنافة','Roz Bel Laban Co|رز بلبن وشركاه','Basbousa Bar|بار البسبوسة','Gelato Nile|جيلاتو النيل','Om Ali Corner|ركن أم علي'],
+lounge:['Skyline Rooftop|سكاي لاين روف','Oud Lounge|لاونج عود','Moonlit Terrace|تراس القمر','Velvet Lounge|فلفت لاونج','Deck 21|ديك ٢١'],
+cinema:['Cinema Star|سينما ستار','Silver Screen|سيلفر سكرين','Reel Cairo|ريل كايرو','Galaxy Screens|جالاكسي سكرينز'],
+park:['Garden of Lights|حديقة الأنوار','Palm Walk Park|ممشى النخيل','Family Park|الحديقة العائلية','Lotus Garden|حديقة اللوتس'],
+activity:['Clay & Coffee Studio|ستوديو الفخار','Paint Night Cairo|ليلة الرسم','Trampoline Zone|ترامبولين زون','Karting Track|حلبة الكارتينج','Archery Range|ميدان الرماية'],
+gaming:['PlayHub|بلاي هب','Pixel Arena|بيكسل أرينا','Console Café|كونسول كافيه','VR World|عالم في آر'],
+escape:['Locked In|لوكد إن','Mystery Rooms|غرف الغموض','Strike Bowling|سترايك بولينج','Escape Pharaoh|هروب الفرعون'],
+hospital:['Riverside General Hospital|مستشفى ريفرسايد العام','Lotus Medical Center|مركز لوتس الطبي','Crescent Hospital|مستشفى الهلال الأخضر','Palm Health Hospital|مستشفى بالم هيلث'],
+clinic:['Smile Dental Clinic|عيادة سمايل للأسنان','Little Steps Pediatrics|عيادة خطوات للأطفال','Vision Eye Clinic|عيادة فيجن للعيون','DermaCare Clinic|عيادة ديرما كير','Heartline Cardiology|عيادة هارت لاين','Bone & Joint Clinic|عيادة العظام والمفاصل'],
+pharmacy:['Nour Pharmacy|صيدلية نور','Amal Pharmacy|صيدلية أمل','Green Cross Pharmacy|صيدلية الصليب الأخضر','Shifa Pharmacy|صيدلية شفا','Salma Pharmacy|صيدلية سلمى','Hayat Pharmacy|صيدلية حياة'],
+lab:['Precision Labs|معامل بريسيجن','ScanPoint Radiology|سكان بوينت للأشعة','Bio Lab|بيو لاب','Clear Scan Center|مركز كلير سكان'],
+school:['Green Hills International School|مدرسة جرين هيلز الدولية','Nile Valley Language School|مدرسة وادي النيل للغات','Horizon British School|مدرسة هورايزن البريطانية','Lotus American School|مدرسة لوتس الأمريكية','Al Noor Experimental School|مدرسة النور التجريبية'],
+university:['Meridian University|جامعة ميريديان','Pyramids Academy of Arts|أكاديمية الأهرام للفنون','Delta Institute of Engineering|معهد الدلتا للهندسة','Sphinx Business School|كلية أبو الهول للأعمال'],
+tutoring:['El Ostaz Center|سنتر الأستاذ','Thanaweya Hub|ثانوية هب','Math Masters|ماث ماسترز','Bright Minds Center|سنتر برايت مايندز'],
+language:['SpeakUp English|سبيك أب','Lingua Lounge|لينجوا لاونج','Deutsch Haus|دويتش هاوس','Bonjour Institute|معهد بونجور'],
+mall:['Nile Gate Mall|مول بوابة النيل','Palm Square Mall|مول بالم سكوير','City Walk Mall|مول سيتي ووك','Lotus Plaza|لوتس بلازا'],
+store:['Khan Design Store|متجر خان','Sneaker Spot|سنيكر سبوت','Booknook|بوك نوك','Gadget Souq|سوق الجادجت','Cotton Story|قصة القطن'],
+market:['Fresh Market|فريش ماركت','Souq El Hay|سوق الحي','Daily Basket|ديلي باسكت'],
+hotel:['Nile Pearl Hotel|فندق لؤلؤة النيل','Pyramids View Inn|نُزل منظر الأهرام','Garden Suites|جاردن سويتس','Boutique 1920|بوتيك ١٩٢٠','Oasis Stay|واحة ستاي'],
+coworking:['The Desk|ذا ديسك','Hive Coworking|هايف','Spaces & Co|سبيسز','StudyBox|ستادي بوكس','Loft 22|لوفت ٢٢'],
+office:['Business Hub Offices|مكاتب بيزنس هب','Nile Tower Offices|مكاتب برج النيل','Smart Suites|سمارت سويتس'],
+gym:['Iron House Gym|آيرون هاوس جيم','Pulse Fitness|بلس فيتنس','Lift Club|ليفت كلوب','Wellness Ladies Gym|جيم ويلنس للسيدات','CrossBox|كروس بوكس'],
+football:['Goal 5 Pitches|ملاعب جول ٥','Kora Arena|كورة أرينا','Champions Turf|ملاعب الأبطال'],
+padel:['Padel Point|بادل بوينت','Smash Padel|سماش بادل','Court 7|كورت ٧'],
+club:['Riverside Sports Club|نادي ريفرسايد','Sun City Club|نادي صن سيتي','Olympia Club|نادي أوليمبيا']};
+const DESC={cafe:['Specialty coffee, fresh pastries and a calm corner to sit for hours.','قهوة مختصة ومخبوزات طازة وركن هادي تقعد فيه براحتك.'],
+restaurant:['Egyptian and grill favourites in big sharing portions.','أكل مصري ومشويات بكميات تكفي اللمة.'],
+streetfood:['Fast, filling, classic Cairo street food.','أكل شعبي سريع ومشبّع على الأصول.'],
+dessert:['Konafa, basbousa and ice cream until late.','كنافة وبسبوسة وآيس كريم لحد متأخر.'],
+lounge:['Rooftop views, music and shisha at night.','فيو من فوق ومزيكا وشيشة بالليل.'],
+cinema:['Latest Arabic and international releases.','أحدث الأفلام العربي والأجنبي.'],
+park:['Green space to walk, sit and let the kids run.','مساحة خضرا تتمشى فيها والعيال تلعب.'],
+activity:['Hands-on fun for friends, couples and teams.','نشاط ممتع للصحاب والكابلز والتيمز.'],
+gaming:['PlayStation rooms, PC rigs and tournaments.','أوض بلايستيشن وأجهزة جيمنج وبطولات.'],
+escape:['Escape rooms and bowling lanes for groups.','غرف هروب وبولينج للمجموعات.'],
+hospital:['General hospital with emergency, ICU and outpatient clinics.','مستشفى عام فيه طوارئ ورعاية مركزة وعيادات خارجية.'],
+clinic:['Specialist consultations by appointment and walk-in.','كشف تخصصي بحجز أو من غير حجز.'],
+pharmacy:['Prescriptions, everyday medicine and home delivery.','روشتات وأدوية يومية وتوصيل للبيت.'],
+lab:['Blood tests, X-ray and scans with online results.','تحاليل وأشعة والنتيجة أونلاين.'],
+school:['KG to grade 12 with modern labs and sports.','من KG لحد تانية عشر بمعامل وملاعب.'],
+university:['Bachelor programmes with a full campus.','برامج بكالوريوس في حرم جامعي كامل.'],
+tutoring:['Thanaweya Amma and IGCSE group lessons.','دروس ثانوية عامة وIGCSE مجموعات.'],
+language:['English, German and French courses for all levels.','كورسات إنجليزي وألماني وفرنساوي لكل المستويات.'],
+mall:['Fashion, food court, cinema and kids area under one roof.','براندات وفود كورت وسينما ومنطقة أطفال في مكان واحد.'],
+store:['Local brands and everyday shopping.','براندات محلية وتسوق يومي.'],
+market:['Fresh produce, groceries and household basics.','خضار وفاكهة وبقالة وحاجات البيت.'],
+hotel:['Comfortable rooms, breakfast and easy access to the city.','أوض مريحة وفطار وقريب من كل حتة.'],
+coworking:['Fast Wi-Fi, quiet desks and meeting rooms.','واي فاي سريع ومكاتب هادية وأوض اجتماعات.'],
+office:['Furnished private offices on flexible terms.','مكاتب خاصة مفروشة بعقود مرنة.'],
+gym:['Weights, cardio and group classes.','أوزان وكارديو وكلاسات جماعية.'],
+football:['Floodlit 5- and 7-a-side pitches.','ملاعب خماسي وسباعي بإضاءة.'],
+padel:['Glass padel courts and racket rental.','ملاعب بادل زجاج وتأجير مضارب.'],
+club:['Pool, courts and family areas with a day pass.','حمام سباحة وملاعب ومناطق للعيلة بتذكرة يوم.']};
+const UNIT={per_person:['/ person','/ للفرد','Typical spend for one person','متوسط صرف الفرد'],per_ticket:['/ ticket','/ للتذكرة','One ticket','تذكرة واحدة'],per_visit:['/ visit','/ للزيارة','Consultation or entry fee','سعر الكشف أو الدخول'],per_test:['/ test','/ للتحليل','Typical test or scan','تحليل أو أشعة'],per_hour:['/ hour','/ للساعة','Per hour of play','للساعة'],per_session:['/ session','/ للحصة','One group session','حصة واحدة'],per_month:['/ month','/ شهريًا','Monthly fee','اشتراك شهري'],per_year:['/ year','/ سنويًا','Yearly tuition','مصاريف سنوية'],per_night:['/ night','/ لليلة','Standard room, one night','أوضة عادية ليلة واحدة'],per_day:['/ day','/ لليوم','Day pass','تذكرة يوم'],none:['','','','']};
+
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=mulberry(2026);
+const round=n=>n<2000?Math.round(n/50)*50:n<20000?Math.round(n/500)*500:Math.round(n/5000)*5000;
+function samplePoly(poly){let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;poly.forEach(([a,b])=>{a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)});for(let i=0;i<300;i++){const a=a0+R()*(a1-a0),b=b0+R()*(b1-b0);if(inPoly(a,b,poly))return[a,b]}return poly[0]}
+const P=[];
+ZONES.forEach((z,zi)=>{
+ Object.entries(TYPES).forEach(([tk,t])=>{
+  if(t.only&&!t.only.includes(z.id))return;
+  let n=Math.round(t.n*z.size*(.7+R()*.6)); if(n<1&&R()<.6)n=1;
+  const pool=POOL[tk];
+  for(let k=0;k<n;k++){
+   const nm=pool[(k+zi*2)%pool.length].split('|');
+   const ll=samplePoly(ZPOLY[z.id]),xy=proj(ll[0],ll[1]);
+   const id='p'+P.length;
+   const p={id,type:tk,zone:z.id,name:{en:nm[0]+(k>=pool.length?' II':''),ar:nm[1]},
+    x:xy[0], y:xy[1], lat:ll[0], lng:ll[1],
+    rating:Math.round((3.6+R()*1.35)*10)/10, reviews:Math.round(12+R()*R()*2400),tags:[],unit:t.unit};
+   if(p.rating>5)p.rating=5;
+   if(t.cost){const f=z.m*(.75+R()*.65), mid=(t.cost[0]+t.cost[1])/2*f;
+     p.cmin=round(mid*.8); p.cmax=Math.max(round(mid*1.25),p.cmin+(mid<2000?50:mid<20000?500:5000));
+     p.level=f<.88?1:f<1.05?2:f<1.25?3:4;} else {p.level=Math.min(4,Math.max(1,Math.round(z.m*2+R()*1.4-.6)));}
+   Object.entries(t.tags).forEach(([g,pr])=>{if(R()<pr)p.tags.push(g)});
+   p.h24=t.h==='24'||p.tags.includes('h24'); p.hours=t.h; p.days=t.days||'daily';
+   if(p.h24&&!p.tags.includes('h24')&&t.tags.h24!==undefined)p.tags.push('h24');
+   P.push(p);
+  }
+ });
+});
+const PB=Object.fromEntries(P.map(p=>[p.id,p]));
+
+/* ============================ HELPERS ============================ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ST=null; try{ST=window.localStorage;ST.getItem('k')}catch(e){ST=null}
+const load=(k,d)=>{try{const v=ST&&ST.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const keep=(k,v)=>{try{ST&&ST.setItem(k,JSON.stringify(v))}catch(e){}};
+const hav=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+P.forEach(p=>p.dist=hav(USER.lat,USER.lng,p.lat,p.lng));
+const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.round(r*(1+f));g=Math.round(g*(1+f));b=Math.round(b*(1+f));return`rgb(${r},${g},${b})`};
+
+const S={lang:load('kh_lang','en'),screen:'home',cat:'5aragny',zone:null,mode:'cat',search:null,sel:null,list:false,
+ f:{levels:new Set(),rating:0,dist:0,types:new Set(),tags:new Set(),open:false}};
+const SAVED=load('kh_saved',{fav:[],lists:[{id:'l1',name:['Date spots','أماكن للخروجات'],items:[]},{id:'l2',name:['Places I want to try','عايز أجربها'],items:[]},{id:'l3',name:['Family places','أماكن للعيلة'],items:[]},{id:'l4',name:['Weekend plans','خطط الويك إند'],items:[]}]});
+const AFF=load('kh_aff',{});
+const L=()=>S.lang==='ar'?1:0;
+const tx=a=>Array.isArray(a)?a[L()]:(a&&typeof a==='object'?(S.lang==='ar'?a.ar:a.en):a);
+
+const T={
+ hi:['Ahlan! Where to?','أهلاً! على فين؟'],q:['What do you wanna do?','عايز تعمل إيه؟'],search:['Try "cafés in Zayed" or "صيدلية في المعادي"','جرّب "كافيهات في زايد" أو "gyms near me"'],
+ near:['Near me','جنبي'],popular:['Popular around you','مشهور حواليك'],popSub:['within 6 km','في حدود ٦ كم'],forYou:['Tuned to what you open most','حسب اللي بتفتحه أكتر'],
+ explore:['Explore Cairo','استكشف القاهرة'],exploreSub:['Tap an area to dive in','دوس على منطقة وادخل'],openMap:['Open the map','افتح الخريطة'],
+ where:['Where?','فين؟'],tapArea:['Tap an area to explore','دوس على منطقة'],spots:['spots','مكان'],in:['in','في'],filters:['Filters','فلاتر'],openNow:['Open now','مفتوح دلوقتي'],
+ list:['List','قائمة'],view:['View place','شوف المكان'],away:['km away','كم'],saveL:['Save','حفظ'],home:['Home','الرئيسية'],savedT:['Saved','المحفوظات'],
+ dir:['Directions','الاتجاهات'],copy:['Copy link','انسخ اللينك'],copied:['Link copied','اتنسخ اللينك'],hours:['Opening hours','مواعيد الشغل'],cost:['Estimated cost','التكلفة التقريبية'],
+ about:['About','عن المكان'],reviews:['Ratings','التقييمات'],noRev:['Written reviews arrive in the full app. Visited? Rate it there.','التعليقات المكتوبة جاية في التطبيق الكامل.'],suggest:['Suggest an edit','اقترح تعديل'],
+ price:['Price','السعر'],rating:['Rating','التقييم'],distance:['Distance','المسافة'],type:['Type','النوع'],vibe:['Vibe','الجو'],any:['Any','أي'],apply:['Show results','اعرض النتايج'],reset:['Reset','امسح'],
+ lv:[['Cheap','Moderate','Expensive','Luxury'],['رخيص','متوسط','غالي','فاخر']],results:['results','نتيجة'],none:['Nothing matches. Try widening the filters.','مفيش نتايج. وسّع الفلاتر شوية.'],
+ showMap:['Show on map','اعرض على الخريطة'],und:['Understood as','فهمنا إنك عايز'],tryT:['Try','جرّب'],fav:['Favorites','المفضلة'],newList:['New list name','اسم قائمة جديدة'],create:['Create','اعمل'],
+ lists:['Your lists','قوائمك'],emptySaved:['Nothing here yet. Tap the heart on any place.','لسه مفيش حاجة. دوس على القلب في أي مكان.'],
+ demoLoc:['GPS is off in this preview, so Near me uses a demo spot in Sheikh Zayed.','الـGPS مقفول في المعاينة، فبنستخدم مكان تجريبي في الشيخ زايد.'],
+ sample:['Preview with sample data: names, ratings and prices are illustrative.','معاينة ببيانات تجريبية: الأسامي والتقييمات والأسعار للتوضيح بس.'],
+ open:['Open','مفتوح'],closed:['Closed','مقفول'],closes:['closes','بيقفل'],opens:['opens','بيفتح'],h24:['Open 24 hours','مفتوح ٢٤ ساعة'],daily:['Daily','يوميًا'],sunthu:['Sun–Thu','الأحد–الخميس'],satthu:['Sat–Thu','السبت–الخميس'],
+ egypt:['Egypt','مصر'],cairo:['Cairo','القاهرة'],soon:['Coming soon','قريبًا'],live:['Live','متاح'],city:['Choose a city','اختار مدينة'],saveTo:['Save to…','احفظ في…'],done:['Done','تمام'],
+ thanks:['Thanks! Your edit is queued for review.','شكرًا! التعديل اتبعت للمراجعة.'],send:['Send','ابعت'],editPh:['What should we fix? Hours, price, closed, wrong pin…','إيه اللي محتاج يتصلح؟ المواعيد، السعر، مقفول…'],
+ nearT:['Near you','جنبك'],within:['within','في حدود'],est:['Estimate · updated recently (sample)','تقديري · محدّث مؤخرًا (تجريبي)'],priceLv:['Price level','مستوى السعر'],
+ reviewsN:['reviews','تقييم'],searchRes:['Search','بحث'],nores:['No match yet. Try "restaurants in Tagamo3", "hospitals in Maadi" or a place name.','مفيش نتايج. جرّب "مطاعم في التجمع" أو "مستشفى في المعادي".'],
+ all:['All','الكل'],mapA:['Map of Greater Cairo','خريطة القاهرة الكبرى'],areas:['areas','منطقة'],cluster:['places here','مكان هنا']
+};
+const t=k=>T[k][L()];
+const EGP=(a,b)=>{const f=n=>n>=10000?Math.round(n/1000)+'K':n.toLocaleString('en-US');return S.lang==='ar'?`${f(a)}–${f(b)} جنيه`:`EGP ${f(a)}–${f(b)}`};
+const costTxt=p=>p.cmin!=null?`${EGP(p.cmin,p.cmax)} ${UNIT[p.unit][L()]}`:`${t('priceLv')}: ${T.lv[L()][p.level-1]}`;
+const km=d=>(d<10?d.toFixed(1):Math.round(d))+(S.lang==='ar'?' كم':' km');
+const typeName=k=>tx([TYPES[k].en,TYPES[k].ar]);
+const zoneName=id=>tx([ZB[id].en,ZB[id].ar]);
+const catOf=p=>S.mode==='cat'&&S.cat&&CB[S.cat].types.includes(p.type)?S.cat:TYPES[p.type].home;
+const colorOf=p=>CB[catOf(p)].color;
+
+function cairoNow(){try{const ps=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',weekday:'short',hourCycle:'h23'}).formatToParts(new Date());const g=k=>ps.find(x=>x.type===k).value;return{h:(+g('hour')%24)+(+g('minute'))/60,d:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday'))}}catch(e){const d=new Date();return{h:d.getHours()+d.getMinutes()/60,d:d.getDay()}}}
+const dayOk=(p,d)=>p.days==='daily'||(p.days==='sun-thu'?d>=0&&d<=4:d!==5);
+function isOpen(p){if(p.h24)return true;const{h,d}=cairoNow();const[o,c]=p.hours;if(dayOk(p,d)&&h>=o&&h<Math.min(c,24))return true;if(c>24&&h<c-24&&dayOk(p,(d+6)%7))return true;return false}
+const hh=h=>{h=h%24;const m=Math.round((h%1)*60),H=Math.floor(h),ap=S.lang==='ar'?(H<12?'ص':'م'):(H<12?'AM':'PM'),h12=H%12||12;return`${h12}:${String(m).padStart(2,'0')} ${ap}`};
+function openTxt(p){if(p.h24)return`<span class="open y">${t('h24')}</span>`;const o=isOpen(p);return`<span class="open ${o?'y':'n'}">${o?t('open'):t('closed')}</span> · ${o?t('closes'):t('opens')} ${hh(o?p.hours[1]:p.hours[0])}`}
+const hoursTxt=p=>p.h24?t('h24'):`${t(p.days==='daily'?'daily':p.days==='sun-thu'?'sunthu':'satthu')} · ${hh(p.hours[0])} – ${hh(p.hours[1])}`;
+const descTxt=p=>[DESC[p.type][L()],...p.tags.filter(g=>g!=='h24'||TYPES[p.type].h!=='24').slice(0,2).map(g=>TAGS[g][L()]+(S.lang==='ar'?'.':'.'))].join(' ');
+
+let ART=0;
+function art(p,cls){const c=colorOf(p),r=mulberry(+p.id.slice(1)*7+3),g='g'+(ART++);
+ return`<svg class="${cls}" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.45)}"/></linearGradient></defs><rect width="400" height="240" fill="url(#${g})"/><circle cx="${40+r()*320}" cy="${20+r()*90}" r="${60+r()*70}" fill="#fff" opacity=".13"/><circle cx="${r()*400}" cy="${120+r()*120}" r="${40+r()*60}" fill="#fff" opacity=".08"/><path d="M0 240V196h34v-18h26v28h18v-46h7v-18l5-9 5 9v18h7v46h26v-30a20 20 0 0 1 40 0v30h28v-22h36v-14h28v36h28v-56h9v56h28v-20h24v-30l6-8 6 8v30h20V240z" fill="#000" opacity=".2"/><g transform="translate(159 56) scale(3.4)" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[TYPES[p.type].icon]}"/></g></svg>`}
+
+/* ============================ FILTERING ============================ */
+function activeTypes(){if(S.mode==='search'&&S.search)return S.search.types.length?S.search.types:(S.cat?CB[S.cat].types:Object.keys(TYPES));return CB[S.cat].types}
+function passFilters(p,skipZone){const f=S.f;
+ if(f.levels.size&&!f.levels.has(p.level))return false;
+ if(f.rating&&p.rating<f.rating)return false;
+ if(f.dist&&p.dist>f.dist)return false;
+ if(f.types.size&&!f.types.has(p.type))return false;
+ for(const g of f.tags)if(!p.tags.includes(g))return false;
+ if(f.open&&!isOpen(p))return false;
+ return true}
+function results(opt={}){
+ if(S.mode==='search'&&S.search)return P.filter(p=>S.search.ids.has(p.id)&&passFilters(p)&&(opt.allZones||!S.zone||p.zone===S.zone));
+ const ty=new Set(activeTypes());
+ return P.filter(p=>ty.has(p.type)&&passFilters(p)&&(S.mode==='near'?p.dist<=(S.f.dist||5):(opt.allZones||!S.zone||p.zone===S.zone)));
+}
+const score=p=>p.rating+Math.log10(p.reviews+1)*.25;
+
+/* ============================ SEARCH PARSER (AR / EN / Franco) ============================ */
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ٰٟـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean).map(w=>/^[؀-ۿ]/.test(w)&&w.startsWith('ال')&&w.length>3?w.slice(2):w).join(' ');
+const DICT=[];
+const add=(kind,val,words)=>words.split(',').forEach(w=>{const k=norm(w);if(k)DICT.push({k,kind,val})});
+add('type','cafe','cafe,cafes,café,cafés,coffee,coffee shop,coffee shops,ahwa,2ahwa,ahawi,كافيه,كافيهات,كوفي,كوفي شوب,قهوه,قهاوي');
+add('type','restaurant','restaurant,restaurants,dinner,lunch,mat3am,mata3em,مطعم,مطاعم');
+add('type','streetfood','street food,koshary,koshari,foul,falafel,ta3meya,hawawshi,كشري,فول,طعميه,حواوشي,اكل شعبي');
+add('type','dessert','dessert,desserts,sweets,ice cream,konafa,حلويات,حلو,ايس كريم,كنافه');
+add('type','lounge','lounge,lounges,bar,bars,nightlife,rooftop,shisha,لاونج,روف,شيشه');
+add('type','cinema','cinema,cinemas,movie,movies,film,سينما,سينمات,فيلم,افلام');
+add('type','park','park,parks,garden,gardens,حديقه,حدائق,جنينه');
+add('type','activity','activity,activities,things to do,pottery,karting,انشطه,نشاط');
+add('type','gaming','gaming,games,playstation,ps5,video games,بلايستيشن,بلاي ستيشن,جيمنج');
+add('type','escape','escape room,escape rooms,bowling,بولينج,غرفه هروب');
+add('type','hospital','hospital,hospitals,emergency,er,mostashfa,مستشفي,مستشفيات,طوارئ');
+add('type','clinic','clinic,clinics,doctor,doctors,dentist,dr,3eyada,عياده,عيادات,دكتور,دكاتره,طبيب,دكتور اسنان');
+add('type','pharmacy','pharmacy,pharmacies,chemist,saydaleya,agzakhana,صيدليه,صيدليات,اجزخانه');
+add('type','lab','lab,labs,analysis,scan,scans,x ray,xray,radiology,معمل,معامل,تحاليل,تحليل,اشعه');
+add('type','school','school,schools,international school,madrasa,مدرسه,مدارس');
+add('type','university','university,universities,uni,college,gam3a,جامعه,جامعات,كليه');
+add('type','tutoring','tutoring,tutor,tutors,sanater,center,centers,سنتر,سناتر,دروس');
+add('type','language','language,languages,english course,language school,لغات,كورس,كورسات,كورس انجليزي');
+add('type','mall','mall,malls,mol,مول,مولات');
+add('type','store','store,stores,shop,shops,clothes,محل,محلات,هدوم');
+add('type','market','market,supermarket,hypermarket,grocery,سوق,سوبرماركت,هايبر');
+add('type','hotel','hotel,hotels,stay,fondo2,فندق,فنادق,اوتيل');
+add('type','coworking','coworking,co working,cowork,workspace,work space,study space,مساحه عمل,كوورك');
+add('type','office','office,offices,مكتب,مكاتب');
+add('type','gym','gym,gyms,fitness,جيم,جيمات,صاله العاب');
+add('type','football','football,soccer,pitch,pitches,kora,ملعب,ملاعب,كوره');
+add('type','padel','padel,tennis,بادل,تنس');
+add('type','club','club,clubs,sports club,nady,نادي,نوادي');
+add('zone','zayed','zayed,sheikh zayed,el sheikh zayed,shaikh zayed,الشيخ زايد,زايد');
+add('zone','october','october,6 october,6th of october,6th october,sixth of october,october city,اكتوبر,6 اكتوبر,سته اكتوبر');
+add('zone','mohandeseen','mohandeseen,mohandessin,mohandesin,el mohandeseen,المهندسين,مهندسين');
+add('zone','dokki','dokki,doqqi,el dokki,الدقي,دقي');
+add('zone','zamalek','zamalek,el zamalek,الزمالك,زمالك');
+add('zone','downtown','downtown,wust el balad,wist el balad,west el balad,tahrir,وسط البلد,التحرير');
+add('zone','maadi','maadi,el maadi,المعادي,معادي');
+add('zone','nasr','nasr city,madinet nasr,nasr,مدينه نصر,نصر');
+add('zone','heliopolis','heliopolis,masr el gedida,masr elgdida,مصر الجديده,هليوبوليس');
+add('zone','newcairo','new cairo,tagamo3,tagamoa,tagamo,el tagamo3,fifth settlement,5th settlement,التجمع,التجمع الخامس,القاهره الجديده,تجمع');
+add('zone','haram','haram,el haram,giza,faisal,pyramids,الهرم,هرم,الجيزه,فيصل');
+CATS.forEach(c=>add('cat',c.id,c.id+','+c.ar));
+add('cat','5aragny','kharagny,go out,going out,hangout,hang out,outing,خروج,نخرج');
+add('cat','aklany','food,eat,eating,akl,اكل,ناكل');add('cat','3alegny','healthcare,health,medical,علاج,صحه');
+add('cat','daresny','education,study,تعليم');add('cat','eshteryly','shopping,تسوق,شوبينج');add('cat','la3ebny','play,fun,لعب');
+add('cat','sportny','sport,sports,workout,رياضه');add('cat','safarny','travel,سفر');add('cat','eshghalny','work,working,شغل');
+add('mod','near','near me,nearby,around me,close to me,near,قريب,قريب مني,جنبي,حواليا');
+add('mod','cheap','cheap,budget,affordable,cheapest,رخيص,رخيصه,ارخص');
+add('mod','best','best,top,top rated,highest rated,good,احسن,افضل,احلي,حلو');
+add('mod','open','open now,open,مفتوح,مفتوح دلوقتي');
+add('tag','date','date,dates,date spot,date spots,date night,romantic,خروجه,خروجات,رومانسي,ديت');
+add('tag','family','family,kids,family friendly,عائلي,عيله,اطفال,عيال');
+add('tag','outdoor','outdoor,outdoors,outside,برا,قعده برا');add('tag','late','late,late night,سهر,بالليل');
+add('tag','h24','24 hours,24 7,24h,24 ساعه');
+DICT.sort((a,b)=>b.k.length-a.k.length);
+const STOP=new Set(['in','at','the','a','an','of','for','me','to','with','some','place','places','spot','spots','show','find','i','want','where','is','are','and','area','around','new','في','ف','عند','و','اماكن','مكان','عايز','عاوز','فين','حته','اي']);
+PB&&P.forEach(p=>p.nn=norm(p.name.en)+' '+norm(p.name.ar));
+function parse(q){
+ let s=' '+norm(q)+' ';const r={types:[],zone:null,cat:null,mods:new Set(),tags:new Set(),words:[]};
+ for(const e of DICT){const k=' '+e.k+' ';if(s.includes(k)){s=s.replace(k,' ');apply(r,e)}}
+ s.split(' ').filter(Boolean).forEach(w=>{const e=w.length>=4&&DICT.find(d=>d.k.length>=4&&!d.k.includes(' ')&&w.startsWith(d.k));if(e)apply(r,e);else if(!STOP.has(w))r.words.push(w)});
+ return r}
+function apply(r,e){if(e.kind==='type'&&!r.types.includes(e.val))r.types.push(e.val);else if(e.kind==='zone')r.zone=e.val;else if(e.kind==='cat')r.cat=e.val;else if(e.kind==='mod')r.mods.add(e.val);else r.tags.add(e.val)}
+function runSearch(q){
+ const r=parse(q);
+ const hasAny=r.types.length||r.zone||r.cat||r.tags.size||r.mods.size||r.words.length;
+ if(!hasAny)return{r,list:[]};
+ const types=r.types.length?r.types:r.cat?CB[r.cat].types:null;
+ let list=P.filter(p=>(!types||types.includes(p.type))&&(!r.zone||p.zone===r.zone)&&[...r.tags].every(g=>p.tags.includes(g))&&(!r.mods.has('cheap')||p.level<=2)&&(!r.mods.has('open')||isOpen(p))&&(!r.mods.has('near')||p.dist<=6)&&r.words.every(w=>p.nn.includes(w)));
+ if(!types&&!r.zone&&!r.tags.size&&!r.words.length)list=list.filter(p=>p.dist<=6);
+ list.sort((a,b)=>r.mods.has('near')?a.dist-b.dist:r.mods.has('best')?b.rating-a.rating:score(b)-score(a));
+ r.inferCat=r.cat||(r.types.length?TYPES[r.types[0]].home:r.tags.has('date')?'5aragny':null);
+ return{r,list}}
+
+/* ============================ HOME ============================ */
+const MOODS=[['Date night','خروجة رومانسية','date spots in zayed','heart'],['Cheap eats','أكل رخيص','cheap restaurants in zayed','cash'],['Open late','بيسهر','late cafes in zayed','clock'],['With family','مع العيلة','family places in zayed','home'],['Work & study','شغل ومذاكرة','coworking in zayed','laptop']];
+function greet(){const h=cairoNow().h;return(h<12?['Good morning','صباح الخير']:h<17?['Good afternoon','نهارك سعيد']:['Good evening','مساء الخير'])[L()]+' · '+zoneName('zayed')}
+function renderHome(){
+ const top=Object.entries(AFF).sort((a,b)=>b[1]-a[1])[0];
+ const pref=top&&top[1]>=2?top[0]:null;
+ const pop=P.filter(p=>p.dist<=6&&p.rating>=4.3&&!['pharmacy','office','market','store','lab'].includes(p.type)).sort((a,b)=>(score(b)+(pref&&CB[pref].types.includes(b.type)?.4:0))-(score(a)+(pref&&CB[pref].types.includes(a.type)?.4:0)));
+ const seen=new Set(),picks=[];for(const p of pop){if(seen.has(p.type)&&picks.length<14&&seen.size<8)continue;seen.add(p.type);picks.push(p);if(picks.length>=10)break}
+ const counts=Object.fromEntries(ZONES.map(z=>[z.id,P.filter(p=>p.zone===z.id&&CB['5aragny'].types.includes(p.type)).length]));
+ $('#home').innerHTML=`<div class="scrollv">
+ <div class="top"><div class="logo"><i class="mark" aria-hidden="true"></i>[App name]</div><button class="lang" data-act="lang" aria-label="Switch language">${S.lang==='ar'?'EN':'ع'}</button></div>
+ <p class="greet">${greet()}</p>
+ <h1>${t('q')}</h1>
+ <button class="sbar" data-act="search">${ic('search')}<span>${t('search')}</span><span class="nearbtn" data-act="near">${ic('locate')}${t('near')}</span></button>
+ <div class="scrollh moods">${MOODS.map(m=>`<button class="chip" data-mood="${m[2]}">${ic(m[3])}${m[L()]}</button>`).join('')}</div>
+ <div class="cats">${CATS.map((c,i)=>`<button class="cat${i===0?' hero':''}" style="background:linear-gradient(135deg,${c.color},${shade(c.color,-.32)});animation-delay:${i*50}ms" data-cat="${c.id}"><span class="blob" style="width:${i?120:200}px;height:${i?120:200}px;inset-inline-end:${i?-30:-40}px;top:${i?-40:-70}px"></span><span class="ic">${ic(c.icon)}</span><span class="fr">${c.fr}</span><span class="tg">${c.tg[L()]}</span><span class="ar">${S.lang==='ar'?c.tg[0]:c.ar}</span></button>`).join('')}</div>
+ <div class="sec"><h2>${t('popular')}</h2><small>${pref?t('forYou'):t('popSub')}</small></div>
+ <div class="scrollh">${picks.map(p=>`<button class="pc" data-pid="${p.id}">${art(p,'ph')}<div class="b"><div class="n">${esc(tx(p.name))}</div><div class="meta"><span class="st">${icf('star')}${p.rating}</span><span>${typeName(p.type)}</span><span>${km(p.dist)}</span></div><div class="meta"><span class="cost">${costTxt(p)}</span></div></div></button>`).join('')}</div>
+ <div class="sec"><h2>${t('explore')}</h2><small>${t('exploreSub')}</small></div>
+ <button class="mini" data-cat="5aragny" aria-label="${t('openMap')}">${miniMap()}<span class="go">${t('openMap')}</span></button>
+ <div class="achips">${ZONES.map(z=>`<button class="achip" data-zone="${z.id}">${zoneName(z.id)} <small>${counts[z.id]}</small></button>`).join('')}</div>
+ <p class="note">${t('sample')}</p></div>`;
+}
+function miniMap(){return`<svg viewBox="-10 -60 692 410" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${baseLayers(true)}${ZONES.map((z,i)=>`<path d="${blob(z)}" fill="${CATS[i%CATS.length].color}" fill-opacity=".28" stroke="${CATS[i%CATS.length].color}" stroke-width="3"/>`).join('')}</svg>`}
+function renderNav(){$('#nav').style.display=S.screen==='map'?'none':'flex';$('#nav').innerHTML=`<button class="${S.screen==='home'?'on':''}" data-act="gohome">${ic('home')}${t('home')}</button><button class="${S.screen==='saved'?'on':''}" data-act="gosaved">${ic('heart')}${t('savedT')} ${SAVED.fav.length?'· '+SAVED.fav.length:''}</button>`}
+
+/* ============================ MAP (Leaflet + OpenStreetMap) ============================ */
+const LF=window.L;
+const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LM=LF.map('map',{zoomControl:false,zoomSnap:.25,minZoom:8,maxZoom:19,worldCopyJump:false}).setView([30.03,31.2],10);
+let tiles=null;
+function isDark(){const th=document.documentElement.dataset.theme;return th?th==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+// Map tiles. Paste a free CARTO key here (carto.com/basemaps/apikey) for the CARTO look; empty = Esri streets (no key needed).
+const CARTO_KEY='';
+function setTiles(){if(tiles)LM.removeLayer(tiles);
+ if(CARTO_KEY)tiles=LF.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${isDark()?'dark_all':'voyager'}/{z}/{x}/{y}.png?key=${CARTO_KEY}`,{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'});
+ else tiles=LF.tileLayer(isDark()?'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}':'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:isDark()?16:19,attribution:'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'});
+ tiles.addTo(LM);tiles.on('tileerror',()=>{if(++fbErr>=3)fallbackBase()})}
+let fbOn=false,fbErr=0;
+function fallbackBase(){if(fbOn)return;fbOn=true;const g=LF.layerGroup().addTo(LM);
+ g.addLayer(LF.polyline(NILE,{color:'#7FC4EA',weight:7,opacity:.9,interactive:false}));
+ g.addLayer(LF.polyline(RING,{color:'#B9A98C',weight:3,dashArray:'4 8',interactive:false}));
+ ROADS.forEach(r=>g.addLayer(LF.polyline(r,{color:'#B9A98C',weight:2.5,interactive:false})));
+ toast(S.lang==='ar'?'الخريطة الحية مش بتفتح هنا. افتح لينك Netlify.':'The live street map is blocked here. Open the hosted (Netlify) link to see real streets.')}
+setTiles();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setTiles)}catch(_){}
+const zoneLayer=LF.layerGroup().addTo(LM),labelLayer=LF.layerGroup().addTo(LM),pinLayer=LF.layerGroup().addTo(LM);
+const ZL={};
+const CAIRO=LF.latLngBounds([[29.93,30.90],[30.12,31.50]]);
+const PAD=()=>({paddingTopLeft:[24,24],paddingBottomRight:[24,$('#carou').classList.contains('on')||S.zone||S.mode!=='cat'?130:24]});
+function fly(bounds,dur){if(RM())LM.fitBounds(bounds,{...PAD(),animate:false});else LM.flyToBounds(bounds,{...PAD(),duration:(dur||800)/1000})}
+const showPins=()=>!!(S.zone||S.mode!=='cat'||LM.getZoom()>=13);
+function renderBase(){
+ const col=S.cat?CB[S.cat].color:'#6D28D9';
+ const counts={};results({allZones:true}).forEach(p=>counts[p.zone]=(counts[p.zone]||0)+1);
+ S.counts=counts;
+ zoneLayer.clearLayers();
+ ZONES.forEach(z=>{const sel=S.zone===z.id,dim=S.zone&&!sel;
+  const pg=LF.polygon(ZPOLY[z.id],{color:col,weight:sel?3:2,opacity:dim?.45:.9,fillColor:col,fillOpacity:sel?.06:dim?.06:.18,dashArray:sel?null:'6 5',lineJoin:'round'});
+  pg.on('click',e=>{LF.DomEvent.stopPropagation(e);skipMC=Date.now();if(S.mode==='cat'&&z.id!==S.zone)return selectZone(z.id);if(S.sel)closeSheet()});
+  pg.bindTooltip(esc(zoneName(z.id)),{sticky:true,direction:'top',opacity:.9});
+  ZL[z.id]=pg;zoneLayer.addLayer(pg)});
+ renderOverlay(false);
+}
+function renderLabels(){
+ labelLayer.clearLayers();const col=S.cat?CB[S.cat].color:'#6D28D9';const up=showPins(),placed=[];
+ ZONES.filter(z=>z.id!==S.zone).slice().sort((a,b)=>b.r-a.r).forEach(z=>{
+  const pt=LM.latLngToContainerPoint(z.c),w=zoneName(z.id).length*8+16,bx=[pt.x-w/2,pt.y-18,pt.x+w/2,pt.y+18];
+  if(placed.some(p=>bx[0]<p[2]&&bx[2]>p[0]&&bx[1]<p[3]&&bx[3]>p[1]))return;placed.push(bx);
+  const c=(S.counts||{})[z.id]||0;
+  labelLayer.addLayer(LF.marker(z.c,{interactive:false,keyboard:false,icon:LF.divIcon({className:'',iconSize:null,html:`<div class="zl" style="opacity:${S.zone||up?.6:1}"><b>${esc(zoneName(z.id))}</b><span style="color:${col}">${c} ${t('spots')}</span></div>`})}))});
+}
+function pinHtml(p,drop,i,sel){const c=colorOf(p);
+ return`<div class="mpin${sel?' sel':''}"><div class="${drop?'drop':''}" style="animation-delay:${Math.min(i,24)*22}ms"><svg viewBox="-20 -46 40 48" aria-hidden="true"><path d="M0 0C-4-9-16-15-16-28A16 16 0 1 1 16-28C16-15 4-9 0 0Z" fill="${c}" stroke="#fff" stroke-width="2.5"/><path d="${ICON[TYPES[p.type].icon]}" transform="translate(-9 -37) scale(.75)" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>`}
+function renderOverlay(drop){
+ renderLabels();pinLayer.clearLayers();
+ if(S.mode==='near'||LM.getZoom()>=12)pinLayer.addLayer(LF.marker([USER.lat,USER.lng],{interactive:false,keyboard:false,icon:LF.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html:'<div class="udot"></div>'})}));
+ if(!showPins()){$('#hint').style.opacity=S.mode==='cat'?1:0;return}
+ $('#hint').style.opacity=0;
+ const bnd=LM.getBounds().pad(.25),vis=results().filter(p=>bnd.contains([p.lat,p.lng]));
+ // greedy clustering in screen pixels: pins closer than ~44px merge; zooming in splits them
+ const rad=S.zone?40:54,groups=[];
+ vis.sort((a,b)=>b.rating-a.rating).forEach(p=>{if(p.id===S.sel)return;const pt=LM.latLngToContainerPoint([p.lat,p.lng]);const g=groups.find(g=>Math.hypot(g.x-pt.x,g.y-pt.y)<rad);if(g)g.m.push(p);else groups.push({x:pt.x,y:pt.y,m:[p]})});
+ let i=0;
+ groups.forEach(g=>{const arr=g.m;
+  if(arr.length===1){const p=arr[0];pinLayer.addLayer(LF.marker([p.lat,p.lng],{title:tx(p.name),icon:LF.divIcon({className:'',iconSize:[40,48],iconAnchor:[20,46],html:pinHtml(p,drop,i++)})}).on('click',e=>{LF.DomEvent.stopPropagation(e);skipMC=Date.now();selectPin(p.id,false)}));return}
+  const lat=arr.reduce((s,p)=>s+p.lat,0)/arr.length,lng=arr.reduce((s,p)=>s+p.lng,0)/arr.length,r=Math.round(28+Math.min(12,Math.log2(arr.length)*4)),col=colorOf(arr[0]);
+  pinLayer.addLayer(LF.marker([lat,lng],{icon:LF.divIcon({className:'',iconSize:[48,48],iconAnchor:[24,24],html:`<div class="mclu"><div class="${drop?'drop':''}" style="animation-delay:${Math.min(i++,20)*18}ms"><i style="width:${r}px;height:${r}px;background:${col};--ring:${col}38">${arr.length}</i></div></div>`})}).on('click',e=>{LF.DomEvent.stopPropagation(e);skipMC=Date.now();
+   if(LM.getZoom()>=17.5){S.list=true;renderChrome();return}
+   fly(LF.latLngBounds(arr.map(p=>[p.lat,p.lng])),550)}))});
+ if(S.sel&&PB[S.sel]){const p=PB[S.sel];pinLayer.addLayer(LF.marker([p.lat,p.lng],{zIndexOffset:1000,icon:LF.divIcon({className:'',iconSize:[40,48],iconAnchor:[20,46],html:pinHtml(p,false,0,true)})}))}
+}
+let firstMove=true;
+LM.on('moveend zoomend',()=>{if(S.screen==='map'){renderOverlay(firstMove);firstMove=false}});
+let skipMC=0;
+LM.on('click',()=>{if(Date.now()-skipMC<400)return;if(S.sel)closeSheet()});
+function openMap(cat,zone){
+ closeSheet();S.screen='map';S.mode='cat';S.search=null;S.cat=cat||S.cat||'5aragny';S.zone=null;S.sel=null;S.list=false;resetF();
+ AFF[S.cat]=(AFF[S.cat]||0)+1;keep('kh_aff',AFF);
+ show();renderChrome();
+ requestAnimationFrame(()=>{LM.invalidateSize();LM.fitBounds(CAIRO.pad(.6),{animate:false});renderBase();firstMove=true;
+  if(zone)selectZone(zone);else fly(CAIRO,900)});
+}
+function selectZone(id){LM.invalidateSize();S.zone=id;S.sel=null;closeSheet();renderChrome();renderBase();firstMove=true;fly(LF.latLngBounds(ZPOLY[id]),900)}
+function toCairo(){LM.invalidateSize();S.zone=null;S.sel=null;closeSheet();if(S.mode!=='search')S.mode='cat';if(!S.cat)S.cat='5aragny';renderChrome();renderBase();fly(CAIRO,800)}
+function nearMe(){
+ if(S.screen!=='map'){S.screen='map';S.cat=S.cat||'5aragny';show()}
+ S.mode='near';S.zone=null;S.search=null;S.list=false;resetF();closeSheet();S.sel=null;renderChrome();
+ requestAnimationFrame(()=>{LM.invalidateSize();renderBase();firstMove=true;const arr=results();
+  fly(LF.latLngBounds(arr.map(p=>[p.lat,p.lng]).concat([[USER.lat,USER.lng]])),900);toast(t('demoLoc'))});
+}
+function selectPin(id,pan){S.sel=id;const p=PB[id];renderOverlay(false);openSheet(p);
+ if(pan){const z=Math.max(LM.getZoom(),15.5);RM()?LM.setView([p.lat,p.lng],z):LM.flyTo([p.lat,p.lng],z,{duration:.6})}}
+
+function blob(z){const pts=[],n=10,s=z.id.length*1.7;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rr=z.r*(1+.09*Math.sin(a*3+s)+.05*Math.cos(a*5+s*2));pts.push([z.sx+Math.cos(a)*rr,z.sy+Math.sin(a)*rr])}
+ let d='';for(let i=0;i<n;i++){const p0=pts[i],p1=pts[(i+1)%n],m=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2];d+=(i?'':`M${((pts[n-1][0]+p0[0])/2).toFixed(1)} ${((pts[n-1][1]+p0[1])/2).toFixed(1)}`)+`Q${p0[0].toFixed(1)} ${p0[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`}return d+'Z'}
+function baseLayers(mini){const road=(pts,w,dash)=>`<path d="${pl(pts)}" fill="none" stroke="var(--road)" stroke-width="${w}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"${dash&&!mini?' stroke-dasharray="2 9"':''}/>`;
+ const[px,py]=proj(29.979,31.134),[nx,ny]=proj(29.905,31.266);
+ return`<rect x="-3000" y="-3000" width="7000" height="7000" fill="var(--sand)"/>
+ <path d="${pl(NILE.slice(0,5))}" fill="none" stroke="var(--agri)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+ ${road(RING,5,true)}${ROADS.map(r=>road(r,3)).join('')}
+ <path d="${pl(NILE)}" fill="none" stroke="var(--nile)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+ <g fill="var(--sand2)" stroke="var(--mute)" stroke-width=".6">${[[0,0,6],[-8,5,5],[-14,9,3.5]].map(([dx,dy,s])=>`<path d="M${px+dx-s} ${py+dy}l${s} -${s*1.3} ${s} ${s*1.3}z"/>`).join('')}</g>
+ ${mini?'':`<text x="${nx}" y="${ny}" fill="var(--nile)" font-size="9" font-weight="800" font-style="italic" transform="rotate(-76 ${nx} ${ny})" letter-spacing="2">NILE · النيل</text><text x="${px-6}" y="${py+20}" fill="var(--mute)" font-size="7" font-weight="700" text-anchor="middle">Pyramids · الأهرامات</text>`}`}
+function mapTitle(){
+ if(S.mode==='near')return`<em style="color:var(--user)">${t('nearT')}</em> · ${S.cat?CB[S.cat].fr:''}`;
+ if(S.mode==='search')return`${esc(S.search.label)}`;
+ const c=CB[S.cat];return`<em style="color:${c.color}">${c.fr}</em> ${S.zone?t('in')+' '+esc(zoneName(S.zone)):'· '+t('where')}`}
+function renderChrome(){
+ const deep=S.zone||S.mode!=='cat';const c=S.cat?CB[S.cat]:null;const f=S.f;const types=S.mode==='search'?(S.search.types.length>1?S.search.types:[]):c?c.types:[];
+ const nF=f.levels.size+(f.rating?1:0)+(f.dist?1:0)+f.types.size+f.tags.size+(f.open?1:0);
+ $('#mtop').innerHTML=`<div class="r1"><button class="ibtn" data-act="back" aria-label="${t('home')}">${ic('back','i flip')}</button>
+ <div class="crumbs"><button data-act="egypt">${t('egypt')}</button>${ic('chev','i flip')}<button data-act="cairo" class="${S.zone?'':'cur'}">${t('cairo')}</button>${S.zone?ic('chev','i flip')+`<button class="cur">${esc(zoneName(S.zone))}</button>`:''}</div>
+ <button class="ibtn" data-act="search" aria-label="${t('searchRes')}">${ic('search')}</button></div>
+ <div class="mt">${mapTitle()}</div>
+ <div class="scrollh" style="padding-top:6px">${CATS.map(k=>`<button class="chip${S.cat===k.id&&S.mode!=='search'?' on':''}" style="${S.cat===k.id&&S.mode!=='search'?'background:'+k.color:''}" data-cat="${k.id}"><span class="dot" style="background:${S.cat===k.id&&S.mode!=='search'?'#fff':k.color}"></span>${k.fr}</button>`).join('')}</div>
+ ${deep?`<div class="scrollh"><button class="chip dark${nF?' on':''}" data-act="filters">${ic('filter')}${t('filters')}${nF?' · '+nF:''}</button><button class="chip dark${f.open?' on':''}" data-act="qopen">${ic('clock')}${t('openNow')}</button><button class="chip dark${f.rating===4.5?' on':''}" data-act="q45">${icf('star')}4.5+</button>${types.map(k=>`<button class="chip dark${f.types.has(k)?' on':''}" data-qt="${k}">${ic(TYPES[k].icon)}${typeName(k)}</button>`).join('')}</div>`:''}`;
+ $('#fabs').innerHTML=`${deep?`<button class="fab" data-act="list" aria-label="${t('list')}">${ic(S.list?'map':'list')}</button><button class="fab" data-act="cairo" aria-label="${t('cairo')}">${ic('minus')}</button>`:''}<button class="fab pri" data-act="near" aria-label="${t('near')}">${ic('locate')}</button>`;
+ $('#hint').textContent=t('tapArea');
+ $('#map').setAttribute('aria-label',t('mapA'));renderCarousel();
+ renderList();
+}
+function renderList(){const lp=$('#listp');lp.classList.toggle('on',S.list);if(!S.list)return;
+ const arr=results().sort((a,b)=>S.mode==='near'?a.dist-b.dist:score(b)-score(a));
+ lp.innerHTML=`<div class="sec"><h2>${arr.length} ${t('results')}</h2></div>`+(arr.length?arr.slice(0,120).map(rowHtml).join(''):`<p class="empty">${t('none')}</p>`)}
+const rowHtml=p=>`<button class="lrow" data-open="${p.id}">${art(p,'ph')}<div style="flex:1"><div class="n">${esc(tx(p.name))}</div><div class="meta"><span class="st">${icf('star')}${p.rating}</span><span>${typeName(p.type)} · ${esc(zoneName(p.zone))}</span></div><div class="meta"><span class="cost">${costTxt(p)}</span><span>${km(p.dist)}</span></div></div></button>`;
+
+function renderCarousel(){const el=$('#carou'),deep=S.zone||S.mode!=='cat';
+ const arr=deep?results().sort((a,b)=>S.mode==='near'?a.dist-b.dist:score(b)-score(a)).slice(0,12):[];
+ el.innerHTML=arr.length?`<div class="scrollh">${arr.map(p=>`<button class="ccard" data-cpin="${p.id}">${art(p,'ph')}<div style="flex:1"><div class="n">${esc(tx(p.name))}</div><div class="meta"><span class="st">${icf('star')}${p.rating}</span><span>${typeName(p.type)}</span><span>${km(p.dist)}</span></div><div class="meta"><span class="cost">${costTxt(p)}</span></div></div></button>`).join('')}</div>`:'';
+ el.dataset.has=arr.length?'1':'';carVis()}
+function carVis(){const el=$('#carou'),on=!!el.dataset.has&&!S.sel&&!S.list&&S.screen==='map';el.classList.toggle('on',on);$('#mwrap').classList.toggle('hasCar',on)}
+function resetF(){S.f={levels:new Set(),rating:0,dist:0,types:new Set(),tags:new Set(),open:false}}
+function openSheet(p){$('#mwrap').classList.add('hasSheet');const fav=SAVED.fav.includes(p.id);
+ $('#sheet').innerHTML=`<button class="x" data-act="closesheet" aria-label="Close">${ic('close')}</button><div style="display:flex;align-items:flex-start"><button class="cc" data-open="${p.id}">${art(p,'ph')}<div class="b"><div class="n">${esc(tx(p.name))}</div><div class="meta"><span class="st">${icf('star')}${p.rating}</span><span>${typeName(p.type)}</span><span>${km(p.dist)}</span></div><div class="meta"><span class="cost">${costTxt(p)}</span></div><div class="d">${esc(descTxt(p))}</div><span class="vp">${t('view')} ${ic('chev','i flip')}</span></div></button><button class="heart${fav?' on':''}" data-fav="${p.id}" aria-label="${t('fav')}" style="margin:12px 8px 0 0">${ic('heart')}</button></div>`;
+ $('#sheet').classList.add('on');carVis()}
+function closeSheet(){$('#sheet').classList.remove('on');$('#mwrap').classList.remove('hasSheet');if(S.sel){S.sel=null;renderOverlay(false)}carVis()}
+
+
+/* ============================ PROFILE ============================ */
+function openProfile(id){const p=PB[id];const fav=SAVED.fav.includes(id);const c=CB[catOf(p)];
+ const dist=[.62,.24,.09,.03,.02].map((v,i)=>Math.max(.02,v+(p.rating-4.3)*(i===0?.5:-.12)));
+ const gm=`https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+ $('#profile').innerHTML=`<div class="hero">${art(p,'ph')}<button class="ibtn bk" data-act="closeprof" aria-label="${t('home')}">${ic('back','i flip')}</button><button class="ibtn hb heart${fav?' on':''}" data-fav="${p.id}" aria-label="${t('fav')}">${ic('heart')}</button></div>
+ <div style="flex:1;overflow-y:auto"><div class="pbody"><h2>${esc(tx(p.name))}</h2><div class="sub">${typeName(p.type)} · ${esc(zoneName(p.zone))} · <span style="color:${c.color}">${c.fr}</span></div>
+ <div class="meta" style="margin-top:6px">${openTxt(p)}</div>
+ <div class="facts"><div class="fact"><b style="color:#D97706">★ ${p.rating}</b><span>${p.reviews.toLocaleString('en-US')} ${t('reviewsN')}</span></div><div class="fact"><b>${p.cmin!=null?EGP(p.cmin,p.cmax).replace('EGP ',''):T.lv[L()][p.level-1]}</b><span>${p.cmin!=null?(S.lang==='ar'?'':'EGP ')+UNIT[p.unit][L()]:t('priceLv')}</span></div><div class="fact"><b>${km(p.dist)}</b><span>${t('distance')}</span></div></div>
+ <div class="acts"><a class="act pri" href="${gm}" target="_blank" rel="noopener">${ic('nav')}${t('dir')}</a><button class="act" data-saveto="${p.id}">${ic('bookmark')}${t('saveL')}</button><button class="act" data-act="copy" data-pid="${p.id}">${ic('link')}${t('copy')}</button></div>
+ <div class="blk"><h3>${t('about')}</h3><p>${esc(descTxt(p))}</p><div class="tags">${p.tags.map(g=>`<span class="tagp">${TAGS[g][L()]}</span>`).join('')}</div></div>
+ ${p.cmin!=null?`<div class="blk"><h3>${t('cost')}</h3><p><b style="color:var(--ink)">${costTxt(p)}</b> · ${UNIT[p.unit][2+L()]}</p><p class="small">${t('est')}</p></div>`:''}
+ <div class="blk"><h3>${t('hours')}</h3><p>${hoursTxt(p)}</p></div>
+ <div class="blk"><h3>${t('reviews')}</h3><div class="bars">${dist.map((v,i)=>`<div class="bar"><span>${5-i}</span><i><u style="width:${Math.round(v*100)}%"></u></i></div>`).join('')}</div><p class="small">${t('noRev')}</p></div>
+ <div class="blk"><button class="act" style="width:100%" data-act="suggest" data-pid="${p.id}">${ic('edit')}${t('suggest')}</button><p class="small">${t('sample')}</p></div></div></div>`;
+ $('#profile').classList.add('on')}
+
+/* ============================ SEARCH ============================ */
+const TRIES=['restaurants in Zayed','كافيهات في زايد','date spots','gyms near me','hospitals in Maadi','مطاعم في التجمع','best cafés in Tagamo3','padel new cairo','صيدلية مفتوحة في المعادي','schools october'];
+let lastQ='';
+function openSearch(){$('#search').innerHTML=`<div class="shead"><button class="ibtn" data-act="closesearch" aria-label="${t('home')}">${ic('back','i flip')}</button><input class="sinput" id="sq" type="search" autocomplete="off" placeholder="${esc(t('search'))}" value="${esc(lastQ)}" aria-label="${t('searchRes')}"></div><div class="sbody" id="sbody"></div>`;
+ $('#search').classList.add('on');const i=$('#sq');i.addEventListener('input',()=>{lastQ=i.value;renderSearch()});setTimeout(()=>i.focus(),350);renderSearch()}
+function chipsFor(r){const a=[];r.types.forEach(k=>a.push(typeName(k)));if(r.cat)a.push(CB[r.cat].fr);if(r.zone)a.push(zoneName(r.zone));r.tags.forEach(g=>a.push(TAGS[g][L()]));
+ if(r.mods.has('near'))a.push(t('near'));if(r.mods.has('cheap'))a.push(T.lv[L()][0]);if(r.mods.has('best'))a.push('★ '+(S.lang==='ar'?'الأعلى تقييمًا':'Top rated'));if(r.mods.has('open'))a.push(t('openNow'));if(r.words.length)a.push('"'+r.words.join(' ')+'"');return a}
+function renderSearch(){const q=lastQ.trim(),b=$('#sbody');
+ if(!q){b.innerHTML=`<div class="und">${t('tryT')}</div><div class="tries">${TRIES.map(x=>`<button class="chip" data-try="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;return}
+ const{r,list}=runSearch(q);const ch=chipsFor(r);
+ b.innerHTML=`${ch.length?`<div class="und">${t('und')}: ${ch.map(c=>`<span class="tagp">${esc(c)}</span>`).join('')}</div>`:''}
+ ${list.length?`<button class="showmap" data-act="searchmap">${ic('map')}${t('showMap')} · ${list.length}</button>${list.slice(0,40).map(rowHtml).join('')}`:`<p class="empty">${t('nores')}</p>`}`}
+function searchToMap(){const{r,list}=runSearch(lastQ);if(!list.length)return;
+ closeSheet();S.screen='map';S.mode='search';S.cat=r.inferCat;S.zone=r.zone;S.sel=null;S.list=false;resetF();
+ S.search={ids:new Set(list.map(p=>p.id)),types:r.types,label:chipsFor(r).join(' · ')};
+ $('#search').classList.remove('on');show();renderChrome();
+ requestAnimationFrame(()=>{LM.invalidateSize();renderBase();firstMove=true;if(r.zone)fly(LF.latLngBounds(ZPOLY[r.zone]),900);else fly(LF.latLngBounds(list.map(p=>[p.lat,p.lng])),900)})}
+
+/* ============================ SHEETS: filters, lists, city, edit ============================ */
+function ms(html){$('#ms').innerHTML='<div class="grab"></div>'+html;$('#ms').classList.add('on');$('#scrim').classList.add('on')}
+function closeMs(){$('#ms').classList.remove('on');$('#scrim').classList.remove('on')}
+function filtersSheet(){const f=S.f,c=S.cat?CB[S.cat]:null,types=S.mode==='search'?S.search.types:c?c.types:[],tags=c?c.tags:[];
+ const ch=(on,attr,label)=>`<button class="chip dark${on?' on':''}" ${attr}>${label}</button>`;
+ ms(`<h3>${t('filters')}</h3><h4>${t('price')}</h4><div class="wrap">${[1,2,3,4].map(l=>ch(f.levels.has(l),`data-fl="${l}"`,'$'.repeat(l)+' '+T.lv[L()][l-1])).join('')}</div>
+ <h4>${t('rating')}</h4><div class="wrap">${[[0,t('any')],[4,'4+'],[4.5,'4.5+']].map(([v,lab])=>ch(f.rating===v,`data-fr="${v}"`,v?'★ '+lab:lab)).join('')}</div>
+ <h4>${t('distance')}</h4><div class="wrap">${[[0,t('any')],[1,'< 1 km'],[5,'< 5 km'],[10,'< 10 km']].map(([v,lab])=>ch(f.dist===v,`data-fd="${v}"`,lab)).join('')}</div>
+ ${types.length>1?`<h4>${t('type')}</h4><div class="wrap">${types.map(k=>ch(f.types.has(k),`data-ft="${k}"`,ic(TYPES[k].icon)+typeName(k))).join('')}</div>`:''}
+ ${tags.length?`<h4>${t('vibe')}</h4><div class="wrap">${tags.map(g=>ch(f.tags.has(g),`data-fg="${g}"`,TAGS[g][L()])).join('')}</div>`:''}
+ <h4>${t('hours')}</h4><div class="wrap">${ch(f.open,'data-fo="1"',ic('clock')+t('openNow'))}</div>
+ <div class="row2"><button class="btn-ghost" data-act="freset">${t('reset')}</button><button class="btn-pri" data-act="fapply">${t('apply')} · ${results().length}</button></div>`)}
+function refreshMap(){renderChrome();renderBase();if(S.sel&&!results().some(p=>p.id===S.sel))closeSheet()}
+function saveSheet(id){const p=PB[id];
+ const row=(on,attr,label,n)=>`<button class="lchk${on?' on':''}" ${attr}><span class="box">${ic('check')}</span><span style="flex:1">${esc(label)}</span><small style="color:var(--mute)">${n}</small></button>`;
+ ms(`<h3>${t('saveTo')}</h3><p class="small" style="margin:0 0 6px">${esc(tx(p.name))}</p>${row(SAVED.fav.includes(id),`data-tfav="${id}"`,t('fav'),SAVED.fav.length)}${SAVED.lists.map(l=>row(l.items.includes(id),`data-tl="${l.id}" data-pid="${id}"`,tx(l.name),l.items.length)).join('')}
+ <div class="newl"><input id="nl" placeholder="${esc(t('newList'))}" maxlength="40"><button data-act="newlist" data-pid="${id}">${t('create')}</button></div><div class="row2"><button class="btn-pri" data-act="msclose">${t('done')}</button></div>`)}
+function citySheet(){ms(`<h3>${t('city')}</h3>${CITIES.map(c=>`<button class="city" ${c[2]?'data-act="cairo"':'disabled'}>${S.lang==='ar'?c[1]:c[0]}<small class="${c[2]?'live':''}">${c[2]?t('live')+' · '+ZONES.length+' '+t('areas'):t('soon')}</small></button>`).join('')}`)}
+function editSheet(id){ms(`<h3>${t('suggest')}</h3><p class="small" style="margin:0 0 8px">${esc(tx(PB[id].name))}</p><textarea id="edt" placeholder="${esc(t('editPh'))}"></textarea><div class="row2"><button class="btn-pri" data-act="sendedit">${t('send')}</button></div>`)}
+function toggleFav(id){const i=SAVED.fav.indexOf(id);i<0?SAVED.fav.push(id):SAVED.fav.splice(i,1);keep('kh_saved',SAVED);
+ document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>b.classList.toggle('on',i<0));renderNav()}
+
+/* ============================ SAVED ============================ */
+let openList=null;
+function renderSaved(){
+ const items=openList==='fav'?SAVED.fav:openList?(SAVED.lists.find(l=>l.id===openList)||{items:[]}).items:null;
+ if(items){const name=openList==='fav'?t('fav'):tx(SAVED.lists.find(l=>l.id===openList).name);
+  $('#saved').innerHTML=`<div class="scrollv"><div class="top"><button class="ibtn" data-act="listback" aria-label="${t('savedT')}">${ic('back','i flip')}</button></div><h1>${esc(name)}</h1>${items.length?items.map(id=>PB[id]&&rowHtml(PB[id])).join(''):`<p class="empty">${t('emptySaved')}</p>`}</div>`;return}
+ $('#saved').innerHTML=`<div class="scrollv"><div class="top"><div class="logo"><i class="mark" aria-hidden="true"></i>[App name]</div></div><h1>${t('savedT')}</h1>
+ <button class="lcard" data-list="fav"><span class="ic" style="color:#E11D48">${icf('heart')}</span><span style="flex:1"><b>${t('fav')}</b><span>${SAVED.fav.length} ${t('spots')}</span></span>${ic('chev','i flip')}</button>
+ <div class="sec"><h2>${t('lists')}</h2></div>${SAVED.lists.map(l=>`<button class="lcard" data-list="${l.id}"><span class="ic">${ic('bookmark')}</span><span style="flex:1"><b>${esc(tx(l.name))}</b><span>${l.items.length} ${t('spots')}</span></span>${ic('chev','i flip')}</button>`).join('')}
+ <div class="newl" style="margin:6px 16px"><input id="nl2" placeholder="${esc(t('newList'))}" maxlength="40"><button data-act="newlist2">${t('create')}</button></div></div>`}
+
+/* ============================ APP SHELL ============================ */
+function show(){['home','mapscr','saved'].forEach(id=>$('#'+id).classList.toggle('on',(S.screen==='map'?'mapscr':S.screen)===id));renderNav();if(S.screen==='home')renderHome();if(S.screen==='saved')renderSaved()}
+let tt=0;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3600)}
+function setLang(l){S.lang=l;try{setTiles()}catch(_){}keep('kh_lang',l);document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';show();if(S.screen==='map'){renderChrome();renderBase();if(S.sel)openSheet(PB[S.sel])}}
+function goBack(){if($('#ms').classList.contains('on'))return closeMs();if($('#profile').classList.contains('on'))return $('#profile').classList.remove('on');if($('#search').classList.contains('on'))return $('#search').classList.remove('on');
+ if(S.screen==='map'){if(S.list){S.list=false;return renderChrome()}if(S.sel)return closeSheet();if(S.zone&&S.mode==='cat')return toCairo();S.screen='home';return show()}}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act],button,a');if(!b)return;const d=b.dataset;
+ if(d.act==='near'){e.stopPropagation();closeMs();$('#search').classList.remove('on');return nearMe()}
+ if(d.act==='search')return openSearch();
+ if(d.act==='lang')return setLang(S.lang==='ar'?'en':'ar');
+ if(d.mood){lastQ=d.mood;return searchToMap()}
+ if(d.cat){if(S.screen==='map'&&S.mode==='cat'){S.cat=d.cat;resetF();S.sel=null;closeSheet();AFF[S.cat]=(AFF[S.cat]||0)+1;keep('kh_aff',AFF);return refreshMap()}if(S.screen==='map'&&S.mode==='near'){S.cat=d.cat;resetF();closeSheet();return refreshMap()}if(S.screen==='map'){const z=S.zone;S.mode='cat';S.search=null;S.cat=d.cat;resetF();S.zone=z;closeSheet();return refreshMap()}return openMap(d.cat)}
+ if(d.zone&&b.classList.contains('achip'))return openMap('5aragny',d.zone);
+ if(d.pid&&b.classList.contains('pc'))return openProfile(d.pid);
+ if(d.open){if(S.screen==='map'&&!$('#search').classList.contains('on')&&!S.list)return openProfile(d.open);if(S.list&&S.screen==='map'){return openProfile(d.open)}return openProfile(d.open)}
+ if(d.cpin)return selectPin(d.cpin,true);
+ if(d.fav)return toggleFav(d.fav);
+ if(d.saveto)return saveSheet(d.saveto);
+ if(d.tfav){toggleFav(d.tfav);return saveSheet(d.tfav)}
+ if(d.tl){const l=SAVED.lists.find(x=>x.id===d.tl),i=l.items.indexOf(d.pid);i<0?l.items.push(d.pid):l.items.splice(i,1);keep('kh_saved',SAVED);return saveSheet(d.pid)}
+ if(d.list){openList=d.list;return renderSaved()}
+ if(d.try){lastQ=d.try;$('#sq').value=lastQ;return renderSearch()}
+ if(d.qt){S.f.types.has(d.qt)?S.f.types.delete(d.qt):S.f.types.add(d.qt);return refreshMap()}
+ if(d.fl){const v=+d.fl;S.f.levels.has(v)?S.f.levels.delete(v):S.f.levels.add(v);return filtersSheet()}
+ if(d.fr!=null){S.f.rating=+d.fr;return filtersSheet()}
+ if(d.fd!=null){S.f.dist=+d.fd;return filtersSheet()}
+ if(d.ft){S.f.types.has(d.ft)?S.f.types.delete(d.ft):S.f.types.add(d.ft);return filtersSheet()}
+ if(d.fg){S.f.tags.has(d.fg)?S.f.tags.delete(d.fg):S.f.tags.add(d.fg);return filtersSheet()}
+ if(d.fo){S.f.open=!S.f.open;return filtersSheet()}
+ switch(d.act){
+  case 'back':return goBack();
+  case 'gohome':S.screen='home';openList=null;return show();
+  case 'gosaved':S.screen='saved';openList=null;return show();
+  case 'listback':openList=null;return renderSaved();
+  case 'egypt':return citySheet();
+  case 'cairo':closeMs();return toCairo();
+  case 'list':S.list=!S.list;return renderChrome();
+  case 'closesheet':return closeSheet();
+  case 'closeprof':return $('#profile').classList.remove('on');
+  case 'closesearch':return $('#search').classList.remove('on');
+  case 'searchmap':return searchToMap();
+  case 'filters':return filtersSheet();
+  case 'qopen':S.f.open=!S.f.open;return refreshMap();
+  case 'q45':S.f.rating=S.f.rating===4.5?0:4.5;return refreshMap();
+  case 'freset':resetF();return filtersSheet();
+  case 'fapply':closeMs();return refreshMap();
+  case 'msclose':closeMs();if(S.screen==='saved')renderSaved();return;
+  case 'newlist':case 'newlist2':{const inp=$(d.act==='newlist'?'#nl':'#nl2'),v=inp&&inp.value.trim();if(!v)return;const l={id:'l'+Date.now(),name:v,items:d.pid?[d.pid]:[]};SAVED.lists.push(l);keep('kh_saved',SAVED);return d.pid?saveSheet(d.pid):renderSaved()}
+  case 'copy':{const u='https://yourapp.com/p/'+d.pid;try{navigator.clipboard.writeText(u).then(()=>toast(t('copied')),()=>toast(u))}catch(_){toast(u)}return}
+  case 'suggest':return editSheet(d.pid);
+  case 'sendedit':closeMs();return toast(t('thanks'));
+ }
+});
+$('#scrim').addEventListener('click',()=>{closeMs();if(S.screen==='saved')renderSaved();if(S.screen==='map')refreshMap()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack();if(e.key==='Enter'&&e.target.id==='sq')searchToMap()});
+new ResizeObserver(()=>{if(S.screen==='map'){LM.invalidateSize();renderOverlay(false)}}).observe($('#mwrap'));
+setLang(S.lang);
+const sp=$('#splash');sp.addEventListener('click',()=>sp.classList.add('off'));setTimeout(()=>sp.classList.add('off'),1500);
+}
+</script>
+</body>
+</html>
